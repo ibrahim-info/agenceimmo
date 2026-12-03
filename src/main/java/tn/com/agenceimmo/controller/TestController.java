@@ -9,10 +9,10 @@ import org.springframework.web.bind.annotation.RestController;
     public class TestController
     {
 
-        @GetMapping("/hello")
-        public String hello()
+        @GetMapping("/mani")
+        public String mani()
         {
-            return "API AgenceImmo opérationnelle !";
+            return "API de l'AgenceImmo Opérationnelle Pour Gérer la Communication Entre Front et Back de Notre Application!";
         }
     }
 
