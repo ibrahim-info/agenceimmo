@@ -1,7 +1,10 @@
 package tn.com.agenceimmo.utilisateur.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import java.util.List;
 import lombok.*;
 
 @Entity
@@ -12,4 +15,9 @@ import lombok.*;
 public class Agent extends Utilisateur {
     private String matricule;
 
+    @OneToMany(mappedBy = "agent")
+    @JsonIgnore
+    private List<Visite> visites;
+
 }
+

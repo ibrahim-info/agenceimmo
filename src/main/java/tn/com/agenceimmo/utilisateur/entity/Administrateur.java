@@ -12,3 +12,4 @@ import lombok.*;
 public class Administrateur extends Utilisateur {
     private int numeroAdmin;
 }
+
