@@ -2,7 +2,9 @@ package tn.com.agenceimmo.utilisateur.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import tn.com.agenceimmo.commun.entity.EntiteAuditable;
 
+// Compte de connexion, commun aux clients, agents et administrateurs.
 @Entity
 @Table(name = "utilisateur")
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -12,7 +14,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 
-public abstract class Utilisateur {
+public abstract class Utilisateur extends EntiteAuditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -22,7 +24,16 @@ public abstract class Utilisateur {
     @Column(unique = true, nullable = false)
     private String email;
     private String telephone;
+    // Toujours haché (BCrypt)
     private String motDePasse;
     private boolean actif = true;
-    private RoleUtilisateur roleUtilisateur;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private RoleUtilisateur role;
+    // Augmente à la déconnexion et au changement de mot de passe : les anciens jetons sont alors refusés
+    private int versionSession;
+
+    public void invaliderSessions() {
+        versionSession++;
+    }
 }

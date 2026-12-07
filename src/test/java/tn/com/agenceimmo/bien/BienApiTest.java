@@ -1,0 +1,130 @@
+package tn.com.agenceimmo.bien;
+
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import tn.com.agenceimmo.ApiTest;
+import tn.com.agenceimmo.bien.entity.*;
+import tn.com.agenceimmo.bien.repository.BienRepository;
+
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.http.HttpMethod.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class BienApiTest extends ApiTest {
+
+    private static final String VENTE = "\"typeOffre\":\"VENTE\",\"prixVente\":350000";
+    private static final String LOCATION = "\"typeOffre\":\"LOCATION\",\"loyerMensuel\":900.500";
+    private static final String VILLE = "VilleDeTest";
+
+    @Autowired
+    private BienRepository bienRepository;
+
+    private long proprietaire;
+
+    @BeforeEach
+    void preparer() throws Exception {
+        proprietaire = creerProprietaire("Zztest", "99999901");
+    }
+
+    private long creerBien(String offre) throws Exception {
+        return creer("/api/biens", bienJson(proprietaire, VILLE, offre));
+    }
+
+    private void passerA(long id, String statut, int codeAttendu) throws Exception {
+        appeler(PATCH, "/api/biens/" + id + "/statut", "{\"statut\":\"" + statut + "\"}")
+                .andExpect(status().is(codeAttendu));
+    }
+
+    @Test
+    void creationAvecReferenceEtValeursParDefaut() throws Exception {
+        appeler(GET, "/api/biens/" + creerBien(VENTE))
+                .andExpect(jsonPath("$.reference", matchesPattern("BIEN-\\d{4}-\\d{4}")))
+                .andExpect(jsonPath("$.statut", is("DISPONIBLE")))
+                .andExpect(jsonPath("$.dateMiseEnLigne", notNullValue()))
+                .andExpect(jsonPath("$.proprietaire.nomComplet", is("Leila Zztest")));
+    }
+
+    @Test
+    void prixSelonTypeOffre() throws Exception {
+        appeler(POST, "/api/biens", bienJson(proprietaire, VILLE, "\"typeOffre\":\"VENTE\",\"loyerMensuel\":900"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.prixVente").exists());
+        appeler(POST, "/api/biens", bienJson(proprietaire, VILLE, "\"typeOffre\":\"LOCATION\",\"loyerMensuel\":0"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.loyerMensuel").exists());
+    }
+
+    @Test
+    void champsInvalides() throws Exception {
+        appeler(POST, "/api/biens", "{\"titre\":\"abc\",\"codePostal\":\"12\",\"superficie\":0,\"etage\":-1}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.keys()", containsInAnyOrder("typeBien", "typeOffre", "titre",
+                        "ville", "codePostal", "superficie", "etage", "proprietaireId")));
+        appeler(POST, "/api/biens", "{\"typeBien\":\"CHATEAU\"}").andExpect(status().isBadRequest());
+        appeler(GET, "/api/biens?statut=INCONNU").andExpect(status().isBadRequest());
+        appeler(GET, "/api/biens?sort=inconnu").andExpect(status().isBadRequest());
+        appeler(GET, "/api/biens/abc").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void proprietaireExistantEtActif() throws Exception {
+        appeler(POST, "/api/biens", bienJson(999999999, VILLE, VENTE)).andExpect(status().isNotFound());
+        appeler(PATCH, "/api/proprietaires/" + proprietaire + "/desactivation").andExpect(status().isOk());
+        appeler(POST, "/api/biens", bienJson(proprietaire, VILLE, VENTE)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void transitionsDeStatut() throws Exception {
+        long id = creerBien(VENTE);
+        passerA(id, "VENDU", 409);
+        passerA(id, "LOUE", 409);
+        passerA(id, "DISPONIBLE", 409);
+        passerA(id, "RESERVE", 200);
+        passerA(id, "RETIRE", 409);
+        passerA(id, "DISPONIBLE", 200);
+        passerA(id, "RETIRE", 200);
+        passerA(id, "RESERVE", 409);
+        passerA(id, "DISPONIBLE", 200);
+        bienRepository.findById(id).orElseThrow().setStatut(StatutBien.VENDU);
+        passerA(id, "DISPONIBLE", 409);
+        appeler(DELETE, "/api/biens/" + id).andExpect(status().isConflict());
+    }
+
+    @Test
+    void rechercheMulticriteres() throws Exception {
+        creerBien(VENTE);
+        creerBien(LOCATION);
+        String url = "/api/biens?ville=villedetest";
+        appeler(GET, url).andExpect(jsonPath("$.totalElements", is(2)));
+        appeler(GET, url + "&offre=VENTE&type=VILLA&statut=DISPONIBLE&surfaceMin=200&pieces=5&prixMin=350000")
+                .andExpect(jsonPath("$.totalElements", is(1)));
+        appeler(GET, url + "&prixMax=1000").andExpect(jsonPath("$.content[*].typeOffre", contains("LOCATION")));
+        appeler(GET, url + "&pieces=4").andExpect(jsonPath("$.totalElements", is(0)));
+        appeler(GET, url + "&size=1").andExpect(jsonPath("$.totalPages", is(2)));
+        assertEquals(2, bienRepository.findByVilleAndTypeBienAndStatut(VILLE, TypeBien.VILLA, StatutBien.DISPONIBLE)
+                .size());
+        appeler(GET, "/api/biens/repartition")
+                .andExpect(jsonPath("$.parVille[?(@.ville == 'VilleDeTest')].total", contains(2)))
+                .andExpect(jsonPath("$.parStatut[?(@.statut == 'DISPONIBLE')]", hasSize(1)));
+    }
+
+    @Test
+    void photosLimiteesADix() throws Exception {
+        String url = "/api/biens/" + creerBien(VENTE) + "/photos";
+        for (int i = 0; i < 10; i++) {
+            appeler(POST, url, "{\"url\":\"https://exemple.tn/" + i + ".jpg\"}").andExpect(status().isCreated());
+        }
+        appeler(POST, url, "{\"url\":\"https://exemple.tn/10.jpg\"}").andExpect(status().isConflict());
+        appeler(POST, url, "{\"url\":\"javascript:alert(1)\"}").andExpect(status().isBadRequest());
+        appeler(DELETE, url + "?url=https://exemple.tn/0.jpg").andExpect(jsonPath("$.photos", hasSize(9)));
+        appeler(DELETE, url + "?url=https://exemple.tn/0.jpg").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void modificationEtSuppression() throws Exception {
+        long id = creerBien(VENTE);
+        appeler(PUT, "/api/biens/" + id, bienJson(proprietaire, VILLE, LOCATION))
+                .andExpect(jsonPath("$.loyerMensuel", is(900.5))).andExpect(jsonPath("$.prixVente", nullValue()));
+        appeler(DELETE, "/api/biens/" + id).andExpect(status().isNoContent());
+        appeler(GET, "/api/biens/" + id).andExpect(status().isNotFound());
+    }
+}
