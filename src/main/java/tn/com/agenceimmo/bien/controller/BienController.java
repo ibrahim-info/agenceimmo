@@ -1,9 +1,10 @@
-package tn.com.agenceimmo.controller;
-import tn.com.agenceimmo.utilisateur.entity.Bien;
-import tn.com.agenceimmo.utilisateur.entity.BienService;
+package tn.com.agenceimmo.bien.controller;
+
+import tn.com.agenceimmo.bien.entity.Bien;
+import tn.com.agenceimmo.bien.service.BienService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 @RestController

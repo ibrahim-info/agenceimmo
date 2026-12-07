@@ -1,7 +1,11 @@
-package tn.com.agenceimmo.utilisateur.entity;
+package tn.com.agenceimmo.visite.entity;
 
+import tn.com.agenceimmo.bien.entity.Bien;
+import tn.com.agenceimmo.client.entity.Client;
 import jakarta.persistence.*;
 import lombok.*;
+import tn.com.agenceimmo.utilisateur.entity.Agent;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -14,7 +18,7 @@ public class Visite {
 
     private LocalDateTime dateHeure;
     private String commentaire;
-    private String statut; // Publier les biens
+    private String statut;
 
     @ManyToOne
     @JoinColumn(name = "client_id", nullable = false)

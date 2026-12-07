@@ -1,6 +1,9 @@
-package tn.com.agenceimmo.utilisateur.entity;
+package tn.com.agenceimmo.bien.service;
 
-
+import tn.com.agenceimmo.bien.entity.Bien;
+import tn.com.agenceimmo.bien.repository.BienRepository;
+import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
+import tn.com.agenceimmo.proprietaire.repository.ProprietaireRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;

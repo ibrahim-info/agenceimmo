@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.utilisateur.entity;
 
+import tn.com.agenceimmo.visite.entity.Visite;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

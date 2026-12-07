@@ -1,9 +1,10 @@
-package tn.com.agenceimmo.utilisateur.entity;
+package tn.com.agenceimmo.proprietaire.entity;
 
+import tn.com.agenceimmo.bien.entity.Bien;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-        import lombok.*;
-        import java.util.List;
+import lombok.*;
+import java.util.List;
 
 @Entity
 @Table(name = "proprietaires")
@@ -19,8 +20,7 @@ public class Proprietaire {
     private String telephone;
     private String adresse;
 
-    // Un propriétaire peut posséder un ou plusieurs biens
-
+    // Un propriétaire peut posséder plusieurs biens
     @OneToMany(mappedBy = "proprietaire", cascade = CascadeType.ALL)
     @JsonIgnore
     private List<Bien> biens;

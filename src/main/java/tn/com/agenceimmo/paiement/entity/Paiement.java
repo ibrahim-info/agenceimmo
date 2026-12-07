@@ -1,5 +1,6 @@
-package tn.com.agenceimmo.utilisateur.entity;
+package tn.com.agenceimmo.paiement.entity;
 
+import tn.com.agenceimmo.contrat.entity.Contrat;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDate;
@@ -14,8 +15,8 @@ public class Paiement {
 
     private Double montant;
     private LocalDate datePaiement;
-    private String modePaiement; // Par Especes, Virement soit Cheque
-    private String statut;       // PAYE, EN_ATTENTE
+    private String modePaiement;
+    private String statut;
 
     @ManyToOne
     @JoinColumn(name = "contrat_id", nullable = false)

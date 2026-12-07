@@ -1,5 +1,7 @@
-package tn.com.agenceimmo.utilisateur.entity;
+package tn.com.agenceimmo.bien.repository;
 
+
+import tn.com.agenceimmo.bien.entity.Bien;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 

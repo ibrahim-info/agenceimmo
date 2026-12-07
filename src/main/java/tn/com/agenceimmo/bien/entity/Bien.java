@@ -1,5 +1,6 @@
-package tn.com.agenceimmo.utilisateur.entity;
+package tn.com.agenceimmo.bien.entity;
 
+import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -18,15 +19,14 @@ public class Bien {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    private String typeBien;    // Maison, appartement, Terrain
-    private String typeOffre;   // Vente ou Location
+    private String typeBien;
+    private String typeOffre;
     private Double prix;
     private Double superficie;
     private String adresse;
     private String ville;
-    private String statut;  // Disponible, Reservé, Vendu, Loué
+    private String statut;
     private String photo;
-
 
     @ManyToOne
     @JoinColumn(name = "proprietaire_id", nullable = false)

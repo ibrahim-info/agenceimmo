@@ -25,25 +25,7 @@ public abstract class Utilisateur {
     private String motDePasse;
     private boolean actif = true;
     private RoleUtilisateur roleUtilisateur;
-
-/* si vous etes d'accord, on pourait la classe Utilisateur qui est la classe mère de cette
-    manière ci-dessous
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    private String nom;
-    private String prenom;
-
-    @Column(unique = true, nullable = false)
-    private String email;
-
-    @Column(nullable = false)
-    private String motDePasse;
-
-    private String telephone;
-    private boolean actif = true;
-
     @Enumerated(EnumType.STRING)
-    private RoleUtilisateur roleUtulisateur ; */
+    private RoleUtilisateur roleUtulisateur;
+
 }
