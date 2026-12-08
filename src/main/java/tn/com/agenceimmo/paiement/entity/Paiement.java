@@ -8,7 +8,8 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "paiements")
 @Data @NoArgsConstructor @AllArgsConstructor
-public class Paiement {
+public class Paiement
+{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

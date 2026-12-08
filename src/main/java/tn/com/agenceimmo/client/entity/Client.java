@@ -7,7 +7,7 @@ import tn.com.agenceimmo.utilisateur.entity.Utilisateur;
 @Entity
 @Table(name = "clients")
 @Data @NoArgsConstructor @AllArgsConstructor
-public class Client {
+public class Client extends Utilisateur{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -18,5 +18,13 @@ public class Client {
     private Utilisateur utilisateur;
 
     private String adresse;
+
+    public void setRole() {
+        setRole();
+    }
+
+    public void setMotDePasse() {
+        setMotDePasse();
+    }
 }
 

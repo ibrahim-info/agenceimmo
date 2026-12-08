@@ -12,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import tn.com.agenceimmo.bien.dto.*;
-import tn.com.agenceimmo.bien.service.BienService;
 import tn.com.agenceimmo.commun.dto.PageResponseDTO;
 
 @RestController
@@ -27,8 +26,10 @@ public class BienController {
     @GetMapping
     public List<Bien> listerBiens() {
         return bienService.getAllBiens();
+    }
+
     public PageResponseDTO<BienResponseDTO> rechercher(@ModelAttribute BienFiltreDTO filtre,
-            @PageableDefault(sort = {"dateMiseEnLigne", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
+                                                       @PageableDefault(sort = {"dateMiseEnLigne", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return PageResponseDTO.de(bienService.rechercher(filtre, pageable));
     }
 
@@ -45,7 +46,7 @@ public class BienController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public BienResponseDTO creer(@Valid @RequestBody BienRequestDTO dto) {
-        return bienService.creer(dto);
+        return bienService.creerBien(dto);
     }
 
     @PutMapping("/{id}")
@@ -58,9 +59,12 @@ public class BienController {
         return bienService.changerStatut(id, dto.statut());
     }
 
-    @PostMapping("/proprietaire/{proprietaireId}")
-    public ResponseEntity<Bien> ajouterBien(@RequestBody Bien bien, @PathVariable Long proprietaireId) {
-        return ResponseEntity.ok(bienService.creerBien(bien, proprietaireId));
+    /*@PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public BienResponseDTO creerBien(@Valid @RequestBody BienRequestDTO dto) {
+        return bienService.creerBien(dto);
+    }*/
+
     @PostMapping("/{id}/photos")
     @ResponseStatus(HttpStatus.CREATED)
     public BienResponseDTO ajouterPhoto(@PathVariable Long id, @Valid @RequestBody PhotoRequestDTO dto) {
@@ -76,8 +80,10 @@ public class BienController {
     public ResponseEntity<Void> supprimerBien(@PathVariable Long id) {
         bienService.supprimerBien(id);
         return ResponseEntity.noContent().build();
+    }
+
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable Long id) {
-        bienService.supprimer(id);
+        bienService.supprimerBien(id);
     }
 }

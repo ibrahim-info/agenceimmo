@@ -5,8 +5,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.BatchSize;
 import tn.com.agenceimmo.commun.entity.EntiteAuditable;
-import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -14,15 +12,6 @@ import java.util.List;
 
 @Entity
 @Table(name = "biens")
-@Data @NoArgsConstructor @AllArgsConstructor
-public class Bien {
-@Table(name = "bien", indexes = {
-        @Index(columnList = "ville"),
-        @Index(columnList = "statut"),
-        @Index(columnList = "typeOffre"),
-        @Index(columnList = "prixVente"),
-        @Index(columnList = "loyerMensuel")
-})
 @Getter
 @Setter
 @NoArgsConstructor

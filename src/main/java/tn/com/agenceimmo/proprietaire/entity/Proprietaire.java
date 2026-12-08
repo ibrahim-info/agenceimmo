@@ -14,11 +14,9 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-public class Proprietaire extends EntiteAuditable {
+public class Proprietaire extends EntiteAuditable
+{
 
-@Table(name = "proprietaires")
-@Data @NoArgsConstructor @AllArgsConstructor
-public class Proprietaire {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -49,19 +47,20 @@ public class Proprietaire {
     @Column(nullable = false)
     private boolean actif = true;
 
+    @Column(name = "date_inscription")
+    private LocalDate dateInscription = LocalDate.now();
+
     // Un propriétaire peut posséder plusieurs biens
     @OneToMany(mappedBy = "proprietaire", cascade = CascadeType.ALL)
     @JsonIgnore
     private List<Bien> biens;
-}
-
-    @Id
-    private Long id;
-    @Column(nullable = false)
-    private LocalDate dateInscription = LocalDate.now();
 
     public String getNomComplet() {
-        TypePersonne typePersonne = null;
-        return typePersonne == TypePersonne.MORALE ? raisonSociale : prenom + " " + nom;
+        if (raisonSociale != null && !raisonSociale.isBlank()) {
+            return raisonSociale;
+        }
+        return (prenom != null ? prenom + " " : "") + (nom != null ? nom : "");
     }
 }
+
+

@@ -1,9 +1,9 @@
 package tn.com.agenceimmo.bien.service;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import tn.com.agenceimmo.bien.entity.Bien;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.com.agenceimmo.bien.dto.*;
@@ -13,10 +13,8 @@ import tn.com.agenceimmo.bien.repository.BienSpecifications;
 import tn.com.agenceimmo.commun.exception.*;
 import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import tn.com.agenceimmo.proprietaire.repository.ProprietaireRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
-
 import java.math.BigDecimal;
 import java.time.Year;
 import java.util.Map;
@@ -31,11 +29,15 @@ public class BienService {
     private static final int PHOTOS_MAX = 10;
 
     private final BienRepository bienRepository;
+    @Qualifier("proprietaireRepository")
     private final ProprietaireRepository proprietaireRepository;
 
-    public List<Bien> getAllBiens() {
+    public List<Bien> getAllBiens()
+    {
         return bienRepository.findAll();
-    public Page<BienResponseDTO> rechercher(BienFiltreDTO filtre, Pageable pageable) {
+    }
+    public Page<BienResponseDTO> rechercher(BienFiltreDTO filtre, Pageable pageable)
+        {
         return bienRepository.findAll(BienSpecifications.selon(filtre), pageable).map(BienResponseDTO::de);
     }
 
@@ -48,7 +50,7 @@ public class BienService {
     }
 
     @Transactional
-    public BienResponseDTO creer(BienRequestDTO dto) {
+    public BienResponseDTO creerBien(BienRequestDTO dto) {
         Bien bien = new Bien();
         appliquer(dto, bien);
         bien.setReference(genererReference());
@@ -126,6 +128,7 @@ public class BienService {
     }
 
     // RG-B1
+
     private String genererReference() {
         int annee = Year.now().getValue();
         bienRepository.incrementerCompteur(annee);

@@ -2,6 +2,7 @@ package tn.com.agenceimmo.utilisateur.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import tn.com.agenceimmo.commun.entity.EntiteAuditable;
 
 @Entity
 @Table(name = "utilisateur")

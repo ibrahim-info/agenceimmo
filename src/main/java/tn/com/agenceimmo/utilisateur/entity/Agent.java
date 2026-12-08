@@ -13,7 +13,8 @@ import lombok.*;
 @Getter
 @Setter
 @NoArgsConstructor
-public class Agent extends Utilisateur {
+public class Agent extends Utilisateur
+{
     private String matricule;
 
     @OneToMany(mappedBy = "agent")

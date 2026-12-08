@@ -11,7 +11,8 @@ import java.time.LocalDate;
 @Entity
 @Table(name = "contrats")
 @Data @NoArgsConstructor @AllArgsConstructor
-public class Contrat {
+public class Contrat
+{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
