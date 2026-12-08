@@ -1,17 +1,21 @@
 package tn.com.agenceimmo.proprietaire.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+import tn.com.agenceimmo.bien.entity.Bien;
 import tn.com.agenceimmo.commun.entity.EntiteAuditable;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Entity
 @Table(name = "proprietaire", indexes = @Index(columnList = "nom"))
 @Getter
 @Setter
 @NoArgsConstructor
-public class Proprietaire extends EntiteAuditable {
+public class Proprietaire extends EntiteAuditable
+{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,10 +47,20 @@ public class Proprietaire extends EntiteAuditable {
     @Column(nullable = false)
     private boolean actif = true;
 
-    @Column(nullable = false)
+    @Column(name = "date_inscription")
     private LocalDate dateInscription = LocalDate.now();
 
+    // Un propriétaire peut posséder plusieurs biens
+    @OneToMany(mappedBy = "proprietaire", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<Bien> biens;
+
     public String getNomComplet() {
-        return typePersonne == TypePersonne.MORALE ? raisonSociale : prenom + " " + nom;
+        if (raisonSociale != null && !raisonSociale.isBlank()) {
+            return raisonSociale;
+        }
+        return (prenom != null ? prenom + " " : "") + (nom != null ? nom : "");
     }
 }
+
+

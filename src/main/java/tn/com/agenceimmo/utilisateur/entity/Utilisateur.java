@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import tn.com.agenceimmo.commun.entity.EntiteAuditable;
 
-// Compte de connexion, commun aux clients, agents et administrateurs.
 @Entity
 @Table(name = "utilisateur")
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -36,4 +35,8 @@ public abstract class Utilisateur extends EntiteAuditable {
     public void invaliderSessions() {
         versionSession++;
     }
+    private RoleUtilisateur roleUtilisateur;
+    @Enumerated(EnumType.STRING)
+    private RoleUtilisateur roleUtulisateur;
+
 }

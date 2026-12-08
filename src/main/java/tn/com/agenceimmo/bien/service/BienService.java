@@ -1,8 +1,9 @@
 package tn.com.agenceimmo.bien.service;
 
+import org.springframework.beans.factory.annotation.Qualifier;
+import tn.com.agenceimmo.bien.entity.Bien;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.com.agenceimmo.bien.dto.*;
@@ -12,10 +13,13 @@ import tn.com.agenceimmo.bien.repository.BienSpecifications;
 import tn.com.agenceimmo.commun.exception.*;
 import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import tn.com.agenceimmo.proprietaire.repository.ProprietaireRepository;
-
+import org.springframework.data.domain.Pageable;
+import java.util.List;
 import java.math.BigDecimal;
 import java.time.Year;
 import java.util.Map;
+
+import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
 
 @Service
 @RequiredArgsConstructor
@@ -25,9 +29,15 @@ public class BienService {
     private static final int PHOTOS_MAX = 10;
 
     private final BienRepository bienRepository;
+    @Qualifier("proprietaireRepository")
     private final ProprietaireRepository proprietaireRepository;
 
-    public Page<BienResponseDTO> rechercher(BienFiltreDTO filtre, Pageable pageable) {
+    public List<Bien> getAllBiens()
+    {
+        return bienRepository.findAll();
+    }
+    public Page<BienResponseDTO> rechercher(BienFiltreDTO filtre, Pageable pageable)
+        {
         return bienRepository.findAll(BienSpecifications.selon(filtre), pageable).map(BienResponseDTO::de);
     }
 
@@ -40,7 +50,7 @@ public class BienService {
     }
 
     @Transactional
-    public BienResponseDTO creer(BienRequestDTO dto) {
+    public BienResponseDTO creerBien(BienRequestDTO dto) {
         Bien bien = new Bien();
         appliquer(dto, bien);
         bien.setReference(genererReference());
@@ -86,7 +96,7 @@ public class BienService {
 
     // RG-B6 : avec un historique, le bien est retiré du marché au lieu d'être supprimé
     @Transactional
-    public void supprimer(Long id) {
+    public void supprimerBien(Long id) {
         Bien bien = charger(id);
         if (possedeHistorique(bien)) {
             changerStatut(bien, StatutBien.RETIRE);
@@ -118,6 +128,7 @@ public class BienService {
     }
 
     // RG-B1
+
     private String genererReference() {
         int annee = Year.now().getValue();
         bienRepository.incrementerCompteur(annee);

@@ -1,24 +1,17 @@
 package tn.com.agenceimmo.bien.entity;
 
+import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.BatchSize;
 import tn.com.agenceimmo.commun.entity.EntiteAuditable;
-import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "bien", indexes = {
-        @Index(columnList = "ville"),
-        @Index(columnList = "statut"),
-        @Index(columnList = "typeOffre"),
-        @Index(columnList = "prixVente"),
-        @Index(columnList = "loyerMensuel")
-})
+@Table(name = "biens")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -28,6 +21,7 @@ public class Bien extends EntiteAuditable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true)
     @Version
     private Long version;
 
