@@ -12,6 +12,7 @@ import tn.com.agenceimmo.bien.repository.BienSpecifications;
 import tn.com.agenceimmo.commun.exception.*;
 import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import tn.com.agenceimmo.proprietaire.repository.ProprietaireRepository;
+import tn.com.agenceimmo.visite.repository.VisiteRepository;
 
 import java.math.BigDecimal;
 import java.time.Year;
@@ -26,6 +27,7 @@ public class BienService {
 
     private final BienRepository bienRepository;
     private final ProprietaireRepository proprietaireRepository;
+    private final VisiteRepository visiteRepository;
 
     public Page<BienResponseDTO> rechercher(BienFiltreDTO filtre, Pageable pageable) {
         return bienRepository.findAll(BienSpecifications.selon(filtre), pageable).map(BienResponseDTO::de);
@@ -89,15 +91,21 @@ public class BienService {
     public void supprimer(Long id) {
         Bien bien = charger(id);
         if (possedeHistorique(bien)) {
-            changerStatut(bien, StatutBien.RETIRE);
+            // Déjà retiré (possible avec des visites) : rien à faire
+            if (bien.getStatut() != StatutBien.RETIRE) {
+                changerStatut(bien, StatutBien.RETIRE);
+            }
         } else {
             bienRepository.delete(bien);
         }
     }
 
-    // TODO modules Visite et Contrat : vérifier aussi l'existence d'une visite ou d'un contrat pour ce bien.
+    // TODO module Contrat : vérifier aussi l'existence d'un contrat pour ce bien.
     // En attendant, seul le statut indique qu'un contrat existe ou est en préparation.
     private boolean possedeHistorique(Bien bien) {
+        if (visiteRepository.existsByBienId(bien.getId())) {
+            return true;
+        }
         return switch (bien.getStatut()) {
             case RESERVE, VENDU, LOUE -> true;
             case DISPONIBLE, RETIRE -> false;
