@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.com.agenceimmo.commun.exception.*;
 import tn.com.agenceimmo.utilisateur.dto.*;
 import tn.com.agenceimmo.utilisateur.entity.*;
+import tn.com.agenceimmo.utilisateur.repository.ClientRepository;
 import tn.com.agenceimmo.utilisateur.repository.UtilisateurRepository;
 
 import java.nio.charset.StandardCharsets;
@@ -19,11 +20,20 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class UtilisateurService {
 
+    // Mot de passe donné par l'administrateur à un compte réinitialisé ; son titulaire le change ensuite
+    public static final String MOT_DE_PASSE_REINITIALISE = "12345678";
+
     private final UtilisateurRepository utilisateurRepository;
+    private final ClientRepository clientRepository;
     private final PasswordEncoder passwordEncoder;
 
     public Page<UtilisateurResponseDTO> rechercher(RoleUtilisateur role, Pageable pageable) {
         return utilisateurRepository.rechercher(role, pageable).map(UtilisateurResponseDTO::de);
+    }
+
+    public Page<UtilisateurResponseDTO> rechercher(RoleUtilisateur role, String texte, Pageable pageable) {
+        String recherche = texte == null || texte.isBlank() ? null : texte.trim();
+        return utilisateurRepository.rechercher(role, recherche, pageable).map(UtilisateurResponseDTO::de);
     }
 
     public UtilisateurResponseDTO consulter(Long id) {
@@ -35,6 +45,7 @@ public class UtilisateurService {
         Client client = new Client();
         client.setRole(RoleUtilisateur.CLIENT);
         appliquerIdentite(client, dto.nom(), dto.prenom(), dto.email(), dto.telephone());
+        appliquerCin(client, dto.cin());
         client.setMotDePasse(hacher(dto.motDePasse()));
         return UtilisateurResponseDTO.de(utilisateurRepository.save(client));
     }
@@ -43,6 +54,9 @@ public class UtilisateurService {
     public UtilisateurResponseDTO modifierProfil(Long id, ProfilRequestDTO dto) {
         Utilisateur utilisateur = charger(id);
         appliquerIdentite(utilisateur, dto.nom(), dto.prenom(), dto.email(), dto.telephone());
+        if (utilisateur instanceof Client client) {
+            appliquerCin(client, dto.cin());
+        }
         return UtilisateurResponseDTO.de(utilisateur);
     }
 
@@ -52,7 +66,8 @@ public class UtilisateurService {
         Utilisateur utilisateur = switch (dto.role()) {
             case AGENT -> new Agent();
             case ADMIN -> new Administrateur();
-            case CLIENT -> throw new DonneesInvalidesException(Map.of("role", "Choisissez AGENT ou ADMIN"));
+            case DIRECTEUR -> new Directeur();
+            case CLIENT -> throw new DonneesInvalidesException(Map.of("role", "Choisissez AGENT, ADMIN ou DIRECTEUR"));
         };
         utilisateur.setRole(dto.role());
         appliquerCompte(utilisateur, dto);
@@ -71,12 +86,33 @@ public class UtilisateurService {
             }
             utilisateur.setRole(dto.role());
         }
+        // Le mot de passe éventuellement envoyé est ignoré : voir reinitialiserMotDePasse
         appliquerCompte(utilisateur, dto);
-        if (dto.motDePasse() != null) {
-            utilisateur.setMotDePasse(hacher(dto.motDePasse()));
-            utilisateur.invaliderSessions();
-        }
         return UtilisateurResponseDTO.de(utilisateur);
+    }
+
+    // L'administrateur ne choisit pas le mot de passe d'un autre : il le remet à la valeur par défaut
+    @Transactional
+    public UtilisateurResponseDTO reinitialiserMotDePasse(Long id, Long adminId) {
+        if (id.equals(adminId)) {
+            throw new RegleMetierException("Pour changer votre propre mot de passe, passez par votre profil.");
+        }
+        Utilisateur utilisateur = charger(id);
+        utilisateur.setMotDePasse(hacher(MOT_DE_PASSE_REINITIALISE));
+        utilisateur.invaliderSessions();
+        return UtilisateurResponseDTO.de(utilisateur);
+    }
+
+    // Le titulaire du compte change son mot de passe ; ses autres sessions sont fermées
+    @Transactional
+    public Utilisateur changerMotDePasse(Long id, MotDePasseRequestDTO dto) {
+        Utilisateur utilisateur = charger(id);
+        if (!passwordEncoder.matches(dto.motDePasseActuel(), utilisateur.getMotDePasse())) {
+            throw new DonneesInvalidesException(Map.of("motDePasseActuel", "Le mot de passe actuel est incorrect"));
+        }
+        utilisateur.setMotDePasse(hacher(dto.motDePasse()));
+        utilisateur.invaliderSessions();
+        return utilisateur;
     }
 
     @Transactional
@@ -102,7 +138,14 @@ public class UtilisateurService {
     private void appliquerCompte(Utilisateur utilisateur, CompteRequestDTO dto) {
         appliquerIdentite(utilisateur, dto.nom(), dto.prenom(), dto.email(), dto.telephone());
         if (utilisateur instanceof Agent agent) {
+            // Un agent devenu administrateur garde sa date d'embauche si elle n'est pas renvoyée
+            if (dto.role() == RoleUtilisateur.AGENT && dto.dateEmbauche() == null) {
+                throw new DonneesInvalidesException(Map.of("dateEmbauche", "La date d'embauche d'un agent est obligatoire"));
+            }
             agent.setMatricule(dto.matricule());
+            if (dto.dateEmbauche() != null) {
+                agent.setDateEmbauche(dto.dateEmbauche());
+            }
         }
     }
 
@@ -117,6 +160,19 @@ public class UtilisateurService {
         utilisateur.setPrenom(prenom.trim());
         utilisateur.setEmail(email);
         utilisateur.setTelephone(telephone);
+    }
+
+    // CIN obligatoire et unique parmi les clients (format vérifié par la validation du DTO)
+    private void appliquerCin(Client client, String cin) {
+        if (cin == null || cin.isBlank()) {
+            throw new DonneesInvalidesException(Map.of("cin", "Le CIN est obligatoire"));
+        }
+        clientRepository.findByCin(cin)
+                .filter(existant -> !existant.getId().equals(client.getId()))
+                .ifPresent(existant -> {
+                    throw new DonneesInvalidesException(Map.of("cin", "Ce CIN est déjà utilisé par un autre compte"));
+                });
+        client.setCin(cin);
     }
 
     private String hacher(String motDePasse) {

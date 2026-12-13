@@ -35,7 +35,7 @@ public class InitialisationAdmin implements ApplicationRunner {
             return;
         }
         utilisateurService.creerComptePro(new CompteRequestDTO("AgenceImmo", "Administrateur", email, null,
-                RoleUtilisateur.ADMIN, null, motDePasse));
+                RoleUtilisateur.ADMIN, null, null, motDePasse));
         log.info("Premier administrateur créé.");
     }
 }

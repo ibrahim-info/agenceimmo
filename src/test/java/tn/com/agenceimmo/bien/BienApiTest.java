@@ -1,7 +1,10 @@
 package tn.com.agenceimmo.bien;
 
 import org.junit.jupiter.api.*;
+import com.jayway.jsonpath.JsonPath;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.ResultActions;
 import tn.com.agenceimmo.ApiTest;
 import tn.com.agenceimmo.bien.entity.*;
 import tn.com.agenceimmo.bien.repository.BienRepository;
@@ -9,6 +12,10 @@ import tn.com.agenceimmo.bien.repository.BienRepository;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.http.HttpMethod.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class BienApiTest extends ApiTest {
@@ -108,6 +115,34 @@ class BienApiTest extends ApiTest {
     }
 
     @Test
+    void equipementsEtMisesEnAvantDansLeCatalogue() throws Exception {
+        long villa = creer("/api/biens", bienJson(proprietaire, VILLE, VENTE
+                + ",\"nombreSallesBain\":3,\"equipements\":[\"PISCINE\",\"JARDIN\"],\"prestige\":true"));
+        creer("/api/biens", bienJson(proprietaire, VILLE, LOCATION + ",\"opportunite\":true")
+                .replace("VILLA", "BUREAU"));
+        appeler(GET, "/api/biens/" + villa)
+                .andExpect(jsonPath("$.nombreSallesBain", is(3)))
+                .andExpect(jsonPath("$.equipements", contains("JARDIN", "PISCINE")))
+                .andExpect(jsonPath("$.prestige", is(true)))
+                .andExpect(jsonPath("$.opportunite", is(false)));
+
+        String catalogue = "/api/catalogue?ville=" + VILLE;
+        appeler(GET, catalogue + "&prestige=true").andExpect(jsonPath("$.content[*].id", contains((int) villa)))
+                .andExpect(jsonPath("$.content[0].equipements", hasSize(2)));
+        appeler(GET, catalogue + "&opportunite=true").andExpect(jsonPath("$.content[*].typeBien", contains("BUREAU")));
+        appeler(GET, catalogue + "&professionnel=true").andExpect(jsonPath("$.totalElements", is(1)));
+        String reference = JsonPath.read(appeler(GET, "/api/biens/" + villa).andReturn().getResponse()
+                .getContentAsString(), "$.reference");
+        appeler(GET, catalogue + "&reference=" + reference.toLowerCase())
+                .andExpect(jsonPath("$.content[*].id", contains((int) villa)));
+
+        // Modifier un bien remplace ses équipements
+        appeler(PUT, "/api/biens/" + villa, bienJson(proprietaire, VILLE, VENTE + ",\"equipements\":[\"PARKING\"]"))
+                .andExpect(jsonPath("$.equipements", contains("PARKING")))
+                .andExpect(jsonPath("$.prestige", is(false)));
+    }
+
+    @Test
     void photosLimiteesADix() throws Exception {
         String url = "/api/biens/" + creerBien(VENTE) + "/photos";
         for (int i = 0; i < 10; i++) {
@@ -126,5 +161,32 @@ class BienApiTest extends ApiTest {
                 .andExpect(jsonPath("$.loyerMensuel", is(900.5))).andExpect(jsonPath("$.prixVente", nullValue()));
         appeler(DELETE, "/api/biens/" + id).andExpect(status().isNoContent());
         appeler(GET, "/api/biens/" + id).andExpect(status().isNotFound());
+    }
+
+    private ResultActions envoyerPhoto(long bien, byte[] contenu) throws Exception {
+        MockMultipartFile fichier = new MockMultipartFile("fichier", "photo.png", "image/png", contenu);
+        return mvc.perform(multipart("/api/biens/" + bien + "/photos/fichier").file(fichier)
+                .with(user("agent").roles("AGENT")).with(csrf()));
+    }
+
+    // Photo choisie sur l'ordinateur : enregistrée par le serveur et servie publiquement
+    @Test
+    void photoEnvoyeeDepuisLOrdinateur() throws Exception {
+        long id = creerBien(VENTE);
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
+        String reponse = envoyerPhoto(id, png).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.photos[0]", matchesPattern("/api/photos/[0-9a-f-]{36}\\.png")))
+                .andReturn().getResponse().getContentAsString();
+        String url = JsonPath.read(reponse, "$.photos[0]");
+        mvc.perform(get(url)).andExpect(status().isOk())
+                .andExpect(content().contentType("image/png")).andExpect(content().bytes(png));
+
+        // Le contenu décide du type, pas le nom ni le type annoncé
+        envoyerPhoto(id, "<script>alert(1)</script>".getBytes())
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.fichier").exists());
+        mvc.perform(get("/api/photos/..%2F..%2Fpom.xml")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/api/photos/inconnue.png")).andExpect(status().isNotFound());
+
+        appeler(DELETE, "/api/biens/" + id + "/photos?url=" + url).andExpect(jsonPath("$.photos", hasSize(0)));
     }
 }

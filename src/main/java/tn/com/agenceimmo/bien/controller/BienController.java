@@ -6,7 +6,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import tn.com.agenceimmo.bien.dto.*;
 import tn.com.agenceimmo.bien.service.BienService;
 import tn.com.agenceimmo.commun.dto.PageResponseDTO;
@@ -55,6 +57,13 @@ public class BienController {
     @ResponseStatus(HttpStatus.CREATED)
     public BienResponseDTO ajouterPhoto(@PathVariable Long id, @Valid @RequestBody PhotoRequestDTO dto) {
         return bienService.ajouterPhoto(id, dto.url());
+    }
+
+    // Photo choisie sur l'ordinateur (champ « fichier » d'un formulaire multipart, 5 Mo au plus)
+    @PostMapping(path = "/{id}/photos/fichier", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public BienResponseDTO envoyerPhoto(@PathVariable Long id, @RequestParam("fichier") MultipartFile fichier) {
+        return bienService.ajouterPhoto(id, fichier);
     }
 
     @DeleteMapping("/{id}/photos")

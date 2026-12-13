@@ -6,7 +6,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.*;
 import tn.com.agenceimmo.bien.dto.RepartitionDTO;
 import tn.com.agenceimmo.bien.entity.*;
+import tn.com.agenceimmo.tableaubord.dto.TableauBordDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface BienRepository extends JpaRepository<Bien, Long>, JpaSpecificationExecutor<Bien> {
@@ -31,6 +33,21 @@ public interface BienRepository extends JpaRepository<Bien, Long>, JpaSpecificat
             select new tn.com.agenceimmo.bien.dto.RepartitionDTO$ParVille(b.ville, count(b))
             from Bien b group by b.ville order by count(b) desc, b.ville""")
     List<RepartitionDTO.ParVille> compterParVille();
+
+    long countByStatut(StatutBien statut);
+
+    @Query("""
+            select new tn.com.agenceimmo.tableaubord.dto.TableauBordDTO$ParOffre(b.typeOffre, count(b))
+            from Bien b group by b.typeOffre order by b.typeOffre""")
+    List<TableauBordDTO.ParOffre> compterParOffre();
+
+    // Tableau de bord : biens mis en ligne par mois, sur [debut, fin[
+    @Query("""
+            select new tn.com.agenceimmo.tableaubord.dto.TableauBordDTO$CompteMois(
+                year(b.dateMiseEnLigne), month(b.dateMiseEnLigne), '', count(b))
+            from Bien b where b.dateMiseEnLigne >= :debut and b.dateMiseEnLigne < :fin
+            group by year(b.dateMiseEnLigne), month(b.dateMiseEnLigne)""")
+    List<TableauBordDTO.CompteMois> compterMisesEnLigneParMois(LocalDate debut, LocalDate fin);
 
     @Query("select distinct b.ville from Bien b where b.statut = :statut order by b.ville")
     List<String> listerVilles(StatutBien statut);

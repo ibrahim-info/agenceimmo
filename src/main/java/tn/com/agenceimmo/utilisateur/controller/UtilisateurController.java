@@ -44,6 +44,13 @@ public class UtilisateurController {
         return utilisateurService.modifierCompte(id, dto, admin.id());
     }
 
+    // Remet le mot de passe à UtilisateurService.MOT_DE_PASSE_REINITIALISE et ferme les sessions du compte
+    @PatchMapping("/{id}/reinitialisation-mot-de-passe")
+    public UtilisateurResponseDTO reinitialiserMotDePasse(@PathVariable Long id,
+            @AuthenticationPrincipal UtilisateurConnecte admin) {
+        return utilisateurService.reinitialiserMotDePasse(id, admin.id());
+    }
+
     @PatchMapping("/{id}/activation")
     public UtilisateurResponseDTO activer(@PathVariable Long id, @AuthenticationPrincipal UtilisateurConnecte admin) {
         return utilisateurService.changerActivation(id, true, admin.id());

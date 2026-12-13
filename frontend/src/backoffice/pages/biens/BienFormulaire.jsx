@@ -4,7 +4,7 @@ import Alerte from '../../../components/Alerte'
 import Champ from '../../../components/Champ'
 import SelecteurProprietaire from '../../../components/SelecteurProprietaire'
 import { bienService } from '../../../services/bienService'
-import { TYPES_BIEN, TYPES_OFFRE } from '../../../utils/format'
+import { EQUIPEMENTS, TYPES_BIEN, TYPES_OFFRE } from '../../../utils/format'
 import { lireFormulaire } from '../../../utils/formulaire'
 import { useChargement } from '../../../utils/useChargement'
 
@@ -29,6 +29,11 @@ function Formulaire({ bien }) {
     e.preventDefault()
     const valeurs = lireFormulaire(e.target)
     valeurs.proprietaireId = Number(proprietaireId)
+    // Cases à cocher, lues à part : lireFormulaire ne lit que des valeurs saisies
+    const coches = (selecteur) => [...e.target.querySelectorAll(selecteur)]
+    valeurs.equipements = coches('[data-equipement]:checked').map((c) => c.dataset.equipement)
+    valeurs.opportunite = e.target.querySelector('#mise-opportunite').checked
+    valeurs.prestige = e.target.querySelector('#mise-prestige').checked
     setEnvoi(true)
     setErreur(null)
     try {
@@ -67,6 +72,26 @@ function Formulaire({ bien }) {
         <Champ label="Pièces" type="number" min="0" {...champ('nombrePieces')} />
         <Champ label="Chambres" type="number" min="0" {...champ('nombreChambres')} />
         <Champ label="Étage" type="number" min="0" {...champ('etage')} />
+        <Champ label="Salles de bain" type="number" min="0" {...champ('nombreSallesBain')} />
+      </fieldset>
+
+      <fieldset>
+        <legend>Équipements</legend>
+        <div className="cases">
+          {Object.entries(EQUIPEMENTS).map(([code, libelle]) => (
+            <label key={code}>
+              <input type="checkbox" data-equipement={code} defaultChecked={bien.equipements?.includes(code)} /> {libelle}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Mise en avant sur la page d'accueil</legend>
+        <div className="cases">
+          <label><input type="checkbox" id="mise-opportunite" defaultChecked={bien.opportunite} /> Meilleures opportunités</label>
+          <label><input type="checkbox" id="mise-prestige" defaultChecked={bien.prestige} /> Biens de prestige</label>
+        </div>
       </fieldset>
 
       <fieldset>

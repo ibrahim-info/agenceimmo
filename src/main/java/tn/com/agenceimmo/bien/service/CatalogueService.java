@@ -21,9 +21,7 @@ public class CatalogueService {
     private final BienRepository bienRepository;
 
     public Page<CatalogueBienDTO> rechercher(BienFiltreDTO f, Pageable pageable) {
-        BienFiltreDTO disponibles = new BienFiltreDTO(f.ville(), f.type(), f.offre(), f.prixMin(), f.prixMax(),
-                f.surfaceMin(), f.pieces(), StatutBien.DISPONIBLE);
-        return bienRepository.findAll(BienSpecifications.selon(disponibles), pageable).map(CatalogueBienDTO::de);
+        return bienRepository.findAll(BienSpecifications.selon(f.avecStatut(StatutBien.DISPONIBLE)), pageable).map(CatalogueBienDTO::de);
     }
 
     public CatalogueBienDTO consulter(Long id) {

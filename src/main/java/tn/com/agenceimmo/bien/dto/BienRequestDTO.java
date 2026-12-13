@@ -5,6 +5,7 @@ import tn.com.agenceimmo.bien.entity.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
 
 // Le prix ou le loyer, selon le type d'offre, est vérifié dans BienService (RG-B3).
 public record BienRequestDTO(
@@ -44,6 +45,15 @@ public record BienRequestDTO(
 
         @PositiveOrZero(message = "La valeur doit être positive ou nulle")
         Integer etage,
+
+        @PositiveOrZero(message = "La valeur doit être positive ou nulle")
+        Integer nombreSallesBain,
+
+        Set<Equipement> equipements,
+
+        Boolean opportunite,
+
+        Boolean prestige,
 
         @Digits(integer = 9, fraction = 3, message = "Montant invalide (3 décimales maximum)")
         BigDecimal prixVente,

@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router'
+import { lectureSeule, useAuth } from '../../../contexts/AuthContext'
 import Alerte from '../../../components/Alerte'
 import Champ from '../../../components/Champ'
 import Pagination from '../../../components/Pagination'
@@ -10,6 +11,7 @@ import { useFiltres } from '../../../utils/useFiltres'
 
 function BiensListe() {
   const message = useLocation().state?.message
+  const { utilisateur } = useAuth()
   const { filtres, cle, modifier, effacer } = useFiltres()
   const { donnees, erreur } = useChargement(() => bienService.rechercher(filtres), [cle])
   const { donnees: repartition } = useChargement(bienService.repartition, [])
@@ -22,7 +24,7 @@ function BiensListe() {
     <>
       <div className="entete">
         <h1>Biens immobiliers</h1>
-        <Link className="bouton principal" to="/espace-pro/biens/nouveau">Ajouter un bien</Link>
+        {!lectureSeule(utilisateur) && <Link className="bouton principal" to="/espace-pro/biens/nouveau">Ajouter un bien</Link>}
       </div>
       <Alerte type="succes">{message}</Alerte>
 

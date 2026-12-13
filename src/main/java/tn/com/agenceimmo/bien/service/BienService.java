@@ -5,13 +5,16 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import tn.com.agenceimmo.bien.dto.*;
 import tn.com.agenceimmo.bien.entity.*;
 import tn.com.agenceimmo.bien.repository.BienRepository;
 import tn.com.agenceimmo.bien.repository.BienSpecifications;
 import tn.com.agenceimmo.commun.exception.*;
+import tn.com.agenceimmo.contrat.repository.ContratRepository;
 import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import tn.com.agenceimmo.proprietaire.repository.ProprietaireRepository;
+import tn.com.agenceimmo.visite.repository.VisiteRepository;
 
 import java.math.BigDecimal;
 import java.time.Year;
@@ -26,6 +29,9 @@ public class BienService {
 
     private final BienRepository bienRepository;
     private final ProprietaireRepository proprietaireRepository;
+    private final ContratRepository contratRepository;
+    private final VisiteRepository visiteRepository;
+    private final StockagePhotoService stockagePhotoService;
 
     public Page<BienResponseDTO> rechercher(BienFiltreDTO filtre, Pageable pageable) {
         return bienRepository.findAll(BienSpecifications.selon(filtre), pageable).map(BienResponseDTO::de);
@@ -68,11 +74,24 @@ public class BienService {
         if (bien.getPhotos().contains(url)) {
             throw new RegleMetierException("Cette photo est déjà associée au bien.");
         }
+        verifierNombrePhotos(bien);
+        bien.getPhotos().add(url);
+        return BienResponseDTO.de(bien);
+    }
+
+    // Photo choisie sur l'ordinateur : enregistrée sur le serveur, puis ajoutée comme une photo par URL
+    @Transactional
+    public BienResponseDTO ajouterPhoto(Long id, MultipartFile fichier) {
+        Bien bien = charger(id);
+        verifierNombrePhotos(bien);
+        bien.getPhotos().add(stockagePhotoService.enregistrer(fichier));
+        return BienResponseDTO.de(bien);
+    }
+
+    private void verifierNombrePhotos(Bien bien) {
         if (bien.getPhotos().size() >= PHOTOS_MAX) {
             throw new RegleMetierException("Un bien ne peut pas avoir plus de " + PHOTOS_MAX + " photos.");
         }
-        bien.getPhotos().add(url);
-        return BienResponseDTO.de(bien);
     }
 
     @Transactional
@@ -81,6 +100,7 @@ public class BienService {
         if (!bien.getPhotos().remove(url)) {
             throw new RessourceIntrouvableException("Cette photo n'est pas associée au bien.");
         }
+        stockagePhotoService.supprimer(url);
         return BienResponseDTO.de(bien);
     }
 
@@ -89,18 +109,22 @@ public class BienService {
     public void supprimer(Long id) {
         Bien bien = charger(id);
         if (possedeHistorique(bien)) {
-            changerStatut(bien, StatutBien.RETIRE);
+            // Déjà retiré (possible avec des visites ou un ancien contrat) : rien à faire
+            if (bien.getStatut() != StatutBien.RETIRE) {
+                changerStatut(bien, StatutBien.RETIRE);
+            }
         } else {
+            bien.getPhotos().forEach(stockagePhotoService::supprimer);
             bienRepository.delete(bien);
         }
     }
 
-    // TODO modules Visite et Contrat : vérifier aussi l'existence d'une visite ou d'un contrat pour ce bien.
-    // En attendant, seul le statut indique qu'un contrat existe ou est en préparation.
+    // Un contrat ou une visite (même une simple demande) font partie de l'historique du bien
     private boolean possedeHistorique(Bien bien) {
         return switch (bien.getStatut()) {
             case RESERVE, VENDU, LOUE -> true;
-            case DISPONIBLE, RETIRE -> false;
+            case DISPONIBLE, RETIRE -> contratRepository.existsByBienId(bien.getId())
+                    || visiteRepository.existsByBienId(bien.getId());
         };
     }
 
@@ -145,6 +169,13 @@ public class BienService {
         bien.setNombrePieces(dto.nombrePieces());
         bien.setNombreChambres(dto.nombreChambres());
         bien.setEtage(dto.etage());
+        bien.setNombreSallesBain(dto.nombreSallesBain());
+        bien.getEquipements().clear();
+        if (dto.equipements() != null) {
+            bien.getEquipements().addAll(dto.equipements());
+        }
+        bien.setOpportunite(Boolean.TRUE.equals(dto.opportunite()));
+        bien.setPrestige(Boolean.TRUE.equals(dto.prestige()));
         bien.setPrixVente(vente ? dto.prixVente() : null);
         bien.setLoyerMensuel(vente ? null : dto.loyerMensuel());
         if (dto.dateMiseEnLigne() != null) {

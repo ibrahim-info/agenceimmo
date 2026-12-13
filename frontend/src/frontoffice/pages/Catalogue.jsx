@@ -15,7 +15,7 @@ function Catalogue() {
 
   return (
     <>
-      <h1>Nos biens</h1>
+      <h1>{titre(filtres)}</h1>
       <div className="filtres" role="search">
         <Champ label="Offre" vide="Vente ou location" options={TYPES_OFFRE} {...filtre('offre')} />
         <Champ label="Type de bien" vide="Tous" options={TYPES_BIEN} {...filtre('type')} />
@@ -24,6 +24,7 @@ function Catalogue() {
         <Champ label="Prix min. (TND)" type="number" min="0" {...filtre('prixMin')} />
         <Champ label="Prix max. (TND)" type="number" min="0" {...filtre('prixMax')} />
         <Champ label="Surface min. (m²)" type="number" min="0" {...filtre('surfaceMin')} />
+        <Champ label="Référence" {...filtre('reference')} />
         {cle && <button type="button" onClick={effacer}>Effacer les filtres</button>}
       </div>
       <Alerte>{erreur?.message}</Alerte>
@@ -33,6 +34,17 @@ function Catalogue() {
       {donnees && <Pagination resultat={donnees} onChange={(page) => modifier('page', page)} />}
     </>
   )
+}
+
+// Titre selon la sélection ouverte depuis l'accueil ou le menu
+function titre(filtres) {
+  if (filtres.opportunite) return 'Meilleures Opportunités'
+  if (filtres.prestige) return 'Biens de prestige'
+  if (filtres.professionnel) return 'Bureaux et commerces'
+  if (filtres.type === 'TERRAIN') return 'Terrains'
+  if (filtres.offre === 'LOCATION') return 'Biens à louer'
+  if (filtres.offre === 'VENTE') return 'Biens à vendre'
+  return 'Nos biens'
 }
 
 export default Catalogue

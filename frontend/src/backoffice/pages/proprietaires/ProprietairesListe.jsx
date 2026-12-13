@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router'
+import { lectureSeule, useAuth } from '../../../contexts/AuthContext'
 import Alerte from '../../../components/Alerte'
 import BadgeActif from '../../../components/BadgeActif'
 import Champ from '../../../components/Champ'
@@ -9,6 +10,7 @@ import { useFiltres } from '../../../utils/useFiltres'
 
 function ProprietairesListe() {
   const message = useLocation().state?.message
+  const { utilisateur } = useAuth()
   const { filtres, cle, modifier } = useFiltres()
   const { donnees, erreur } = useChargement(() => proprietaireService.rechercher(filtres), [cle])
 
@@ -18,7 +20,9 @@ function ProprietairesListe() {
         <h1>Propriétaires</h1>
         <div className="actions">
           <Link className="bouton" to="/espace-pro/proprietaires/classement">Classement par nombre de biens</Link>
-          <Link className="bouton principal" to="/espace-pro/proprietaires/nouveau">Ajouter un propriétaire</Link>
+          {!lectureSeule(utilisateur) && (
+            <Link className="bouton principal" to="/espace-pro/proprietaires/nouveau">Ajouter un propriétaire</Link>
+          )}
         </div>
       </div>
       <Alerte type="succes">{message}</Alerte>

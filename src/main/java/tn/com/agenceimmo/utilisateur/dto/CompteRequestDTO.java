@@ -3,7 +3,10 @@ package tn.com.agenceimmo.utilisateur.dto;
 import jakarta.validation.constraints.*;
 import tn.com.agenceimmo.utilisateur.entity.RoleUtilisateur;
 
-// Compte géré par l'administrateur. À la modification, un mot de passe absent reste inchangé.
+import java.time.LocalDate;
+
+// Compte géré par l'administrateur. Le mot de passe n'est utilisé qu'à la création : ensuite, l'administrateur
+// peut seulement le réinitialiser, et le titulaire du compte le change depuis son profil.
 public record CompteRequestDTO(
         @NotBlank(message = "Le nom est obligatoire")
         @Size(max = 255, message = "255 caractères maximum")
@@ -26,6 +29,10 @@ public record CompteRequestDTO(
 
         @Size(max = 255, message = "255 caractères maximum")
         String matricule,
+
+        // Obligatoire pour un agent
+        @PastOrPresent(message = "La date d'embauche ne peut pas être dans le futur")
+        LocalDate dateEmbauche,
 
         String motDePasse
 ) {

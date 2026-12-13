@@ -36,7 +36,7 @@ public class AuthController {
     @PostMapping("/pro/login")
     public ResponseEntity<UtilisateurResponseDTO> connecterPro(@Valid @RequestBody ConnexionRequestDTO dto,
             HttpServletRequest request) {
-        return ouvrirSession(dto, Set.of(AGENT, ADMIN), request);
+        return ouvrirSession(dto, Set.of(AGENT, ADMIN, DIRECTEUR), request);
     }
 
     @PostMapping("/client/inscription")
@@ -70,9 +70,7 @@ public class AuthController {
                 .body(UtilisateurResponseDTO.de(utilisateur));
     }
 
-    // Cookie illisible en JavaScript, et jamais envoyé depuis un autre site
     private String cookie(String jeton, Duration duree, HttpServletRequest request) {
-        return ResponseCookie.from(JwtCookieFilter.COOKIE, jeton).httpOnly(true).secure(request.isSecure())
-                .sameSite("Strict").path("/api").maxAge(duree).build().toString();
+        return jwtService.cookie(jeton, duree, request.isSecure());
     }
 }
