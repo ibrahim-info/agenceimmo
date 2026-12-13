@@ -7,7 +7,7 @@ import Pagination from '../../../components/Pagination'
 import TableauBiens from '../../../components/TableauBiens'
 import { proprietaireService } from '../../../services/proprietaireService'
 import { date } from '../../../utils/format'
-import { useAuth } from '../../../contexts/AuthContext'
+import { lectureSeule, useAuth } from '../../../contexts/AuthContext'
 import { useChargement } from '../../../utils/useChargement'
 
 function ProprietaireDetail() {
@@ -58,7 +58,7 @@ function ProprietaireDetail() {
           <h1>{proprietaire.nomComplet}</h1>
           <p className="sous-titre">{physique ? 'Particulier' : 'Société'} <BadgeActif actif={proprietaire.actif} /></p>
         </div>
-        <div className="actions">
+        {!lectureSeule(utilisateur) && <div className="actions">
           <button type="button" onClick={changerActivation}>{proprietaire.actif ? 'Désactiver' : 'Activer'}</button>
           <Link className="bouton" to={`/espace-pro/proprietaires/${id}/modifier`}>Modifier</Link>
           {utilisateur.role === 'ADMIN' && (
@@ -66,7 +66,7 @@ function ProprietaireDetail() {
               Supprimer
             </BoutonConfirmation>
           )}
-        </div>
+        </div>}
       </div>
       <Alerte type={message.type}>{message.texte}</Alerte>
 

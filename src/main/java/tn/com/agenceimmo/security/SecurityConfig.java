@@ -23,6 +23,7 @@ public class SecurityConfig {
     private static final String CLIENT = "CLIENT";
     private static final String AGENT = "AGENT";
     private static final String ADMIN = "ADMIN";
+    private static final String DIRECTEUR = "DIRECTEUR";
 
     @Bean
     SecurityFilterChain securite(HttpSecurity http, JwtService jwtService, UtilisateurRepository utilisateurRepository,
@@ -32,13 +33,23 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // Public
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/catalogue/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/catalogue/**", "/api/photos/*").permitAll()
+                        // Tout utilisateur connecté : son propre profil
+                        .requestMatchers("/api/profil/**").authenticated()
                         // Front Office
                         .requestMatchers("/api/mon-espace/**").hasRole(CLIENT)
                         // Administrateur uniquement
+                        // Direction : consultation de tout l'espace pro, comptes compris
+                        .requestMatchers(HttpMethod.GET, "/api/utilisateurs/**").hasAnyRole(ADMIN, DIRECTEUR)
                         .requestMatchers("/api/utilisateurs/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.DELETE, "/api/biens/*", "/api/proprietaires/*").hasRole(ADMIN)
+                        // RG-L7 : correction d'un paiement
+                        .requestMatchers(HttpMethod.PUT, "/api/encaissements/*").hasRole(ADMIN)
+                        // Agent uniquement : un contrat est établi au nom de l'agent connecté
+                        .requestMatchers(HttpMethod.POST, "/api/contrats").hasRole(AGENT)
+                        .requestMatchers(HttpMethod.PUT, "/api/contrats/*").hasRole(AGENT)
                         // Back Office : tout le reste, y compris les futurs modules
+                        .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole(AGENT, ADMIN, DIRECTEUR)
                         .anyRequest().hasAnyRole(AGENT, ADMIN))
                 .addFilterBefore(new JwtCookieFilter(jwtService, utilisateurRepository),
                         AnonymousAuthenticationFilter.class)

@@ -17,16 +17,18 @@ export const surSessionPerdue = (action) => { sessionPerdue = action }
 const jetonCsrf = () => document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? ''
 
 async function appeler(methode, chemin, corps) {
+  // Un FormData (envoi de fichier) part tel quel : le navigateur fixe lui-même son Content-Type
+  const formulaire = corps instanceof FormData
   let reponse
   try {
     reponse = await fetch(URL_API + chemin, {
       method: methode,
       credentials: 'include', // envoie le cookie de session
       headers: {
-        ...(corps && { 'Content-Type': 'application/json' }),
+        ...(corps && !formulaire && { 'Content-Type': 'application/json' }),
         ...(methode !== 'GET' && { 'X-XSRF-TOKEN': decodeURIComponent(jetonCsrf()) }),
       },
-      body: corps ? JSON.stringify(corps) : undefined,
+      body: corps && !formulaire ? JSON.stringify(corps) : corps,
     })
   } catch {
     throw new ErreurApi('Le serveur est injoignable. Vérifiez que le backend est démarré.', 0)
@@ -40,6 +42,29 @@ async function appeler(methode, chemin, corps) {
   }
   return donnees
 }
+
+// Téléchargement d'un fichier produit par l'API (export CSV), avec la session de l'utilisateur
+export async function telecharger(chemin, nomFichier) {
+  let reponse
+  try {
+    reponse = await fetch(URL_API + chemin, { credentials: 'include' })
+  } catch {
+    throw new ErreurApi('Le serveur est injoignable. Vérifiez que le backend est démarré.', 0)
+  }
+  if (!reponse.ok) {
+    const donnees = await reponse.json().catch(() => null)
+    if (reponse.status === 401) sessionPerdue()
+    throw new ErreurApi(donnees?.message ?? `Erreur ${reponse.status}`, reponse.status, donnees?.fieldErrors)
+  }
+  const lien = document.createElement('a')
+  lien.href = URL.createObjectURL(await reponse.blob())
+  lien.download = nomFichier
+  lien.click()
+  URL.revokeObjectURL(lien.href)
+}
+
+// Adresse affichable d'une photo : celles envoyées depuis un ordinateur sont servies par le backend (/api/photos/…)
+export const urlPhoto = (url) => new URL(url, URL_API).href
 
 // Construit « ?a=1&b=2 » en ignorant les valeurs vides
 export function parametres(valeurs) {

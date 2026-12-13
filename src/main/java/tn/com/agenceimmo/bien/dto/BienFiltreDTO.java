@@ -13,6 +13,17 @@ public record BienFiltreDTO(
         BigDecimal prixMax,
         BigDecimal surfaceMin,
         Integer pieces,
-        StatutBien statut
+        StatutBien statut,
+        // Bureaux et locaux commerciaux
+        Boolean professionnel,
+        Boolean opportunite,
+        Boolean prestige,
+        String reference
 ) {
+
+    // Même recherche, limitée à un statut
+    public BienFiltreDTO avecStatut(StatutBien nouveauStatut) {
+        return new BienFiltreDTO(ville, type, offre, prixMin, prixMax, surfaceMin, pieces, nouveauStatut,
+                professionnel, opportunite, prestige, reference);
+    }
 }

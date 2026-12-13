@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import Alerte from '../../components/Alerte'
 import BadgeActif from '../../components/BadgeActif'
+import BoutonConfirmation from '../../components/BoutonConfirmation'
 import Champ from '../../components/Champ'
 import Pagination from '../../components/Pagination'
-import { useAuth } from '../../contexts/AuthContext'
+import { lectureSeule, useAuth } from '../../contexts/AuthContext'
 import { utilisateurService } from '../../services/utilisateurService'
 import { lireFormulaire } from '../../utils/formulaire'
 import { useChargement } from '../../utils/useChargement'
 import { useFiltres } from '../../utils/useFiltres'
 
-const ROLES = { CLIENT: 'Client', AGENT: 'Agent', ADMIN: 'Administrateur' }
-const ROLES_PRO = { AGENT: 'Agent', ADMIN: 'Administrateur' }
+const ROLES = { CLIENT: 'Client', AGENT: 'Agent', ADMIN: 'Administrateur', DIRECTEUR: 'Directeur' }
+const ROLES_PRO = { AGENT: 'Agent', ADMIN: 'Administrateur', DIRECTEUR: 'Directeur' }
+// Valeur fixée par le serveur (UtilisateurService) ; le titulaire du compte la change ensuite depuis son profil
+const MOT_DE_PASSE_REINITIALISE = '12345678'
 
 function Utilisateurs() {
   const { utilisateur: moi } = useAuth()
@@ -35,11 +38,22 @@ function Utilisateurs() {
     }
   }
 
+  async function reinitialiserMotDePasse(compte) {
+    try {
+      await utilisateurService.reinitialiserMotDePasse(compte.id)
+      setMessage({ type: 'succes', texte: `Le mot de passe de ${compte.prenom} ${compte.nom} est réinitialisé à « ${MOT_DE_PASSE_REINITIALISE} ».` })
+    } catch (err) {
+      setMessage({ type: 'erreur', texte: err.message })
+    }
+  }
+
   return (
     <>
       <div className="entete">
         <h1>Utilisateurs</h1>
-        <button type="button" className="principal" onClick={() => setEdition({})}>Créer un compte professionnel</button>
+        {!lectureSeule(moi) && (
+          <button type="button" className="principal" onClick={() => setEdition({})}>Créer un compte professionnel</button>
+        )}
       </div>
       <Alerte type={message.type}>{message.texte}</Alerte>
       {edition && (
@@ -58,19 +72,29 @@ function Utilisateurs() {
             <tbody>
               {donnees.content.map((compte) => (
                 <tr key={compte.id}>
-                  <td>{compte.prenom} {compte.nom}{compte.matricule && <small>Matricule {compte.matricule}</small>}</td>
+                  <td>
+                    {compte.prenom} {compte.nom}
+                    {compte.matricule && <small>Matricule {compte.matricule}</small>}
+                    {compte.dateEmbauche && <small>Embauché(e) le {new Date(compte.dateEmbauche).toLocaleDateString('fr-FR')}</small>}
+                  </td>
                   <td data-label="Email">{compte.email}</td>
                   <td data-label="Rôle">{ROLES[compte.role]}</td>
                   <td data-label="État"><BadgeActif actif={compte.actif} /></td>
                   <td>
-                    <div className="actions">
+                    {!lectureSeule(moi) && <div className="actions">
                       <button type="button" onClick={() => setEdition(compte)}>Modifier</button>
                       {compte.id !== moi.id && (
-                        <button type="button" onClick={() => changerActivation(compte)}>
-                          {compte.actif ? 'Désactiver' : 'Activer'}
-                        </button>
+                        <>
+                          <button type="button" onClick={() => changerActivation(compte)}>
+                            {compte.actif ? 'Désactiver' : 'Activer'}
+                          </button>
+                          <BoutonConfirmation onConfirm={() => reinitialiserMotDePasse(compte)}
+                            question={`Réinitialiser le mot de passe de ${compte.prenom} ${compte.nom} à « ${MOT_DE_PASSE_REINITIALISE} » ? Ses sessions ouvertes seront fermées.`}>
+                            Réinitialiser le mot de passe
+                          </BoutonConfirmation>
+                        </>
                       )}
-                    </div>
+                    </div>}
                   </td>
                 </tr>
               ))}
@@ -110,9 +134,17 @@ function Formulaire({ compte, onEnregistre, onAnnuler }) {
         <Champ label="Téléphone" type="tel" maxLength="20" {...champ('telephone')} />
         <Champ label="Rôle" name="role" required value={role} onChange={(e) => setRole(e.target.value)}
           options={compte.role === 'CLIENT' ? { CLIENT: ROLES.CLIENT } : ROLES_PRO} erreur={erreur?.champs.role} />
-        {role === 'AGENT' && <Champ label="Matricule" maxLength="255" {...champ('matricule')} />}
-        <Champ label={nouveau ? 'Mot de passe' : 'Nouveau mot de passe (facultatif)'} type="password" name="motDePasse"
-          required={nouveau} minLength="8" maxLength="72" autoComplete="new-password" erreur={erreur?.champs.motDePasse} />
+        {role === 'AGENT' && (
+          <>
+            <Champ label="Matricule" maxLength="255" {...champ('matricule')} />
+            <Champ label="Date d'embauche" type="date" required max={new Date().toISOString().slice(0, 10)} {...champ('dateEmbauche')} />
+          </>
+        )}
+        {/* Le mot de passe n'est saisi qu'à la création : ensuite, il est réinitialisé depuis la liste */}
+        {nouveau && (
+          <Champ label="Mot de passe" type="password" name="motDePasse" required minLength="8" maxLength="72"
+            autoComplete="new-password" erreur={erreur?.champs.motDePasse} />
+        )}
         <div className="champ-large">
           <Alerte>{erreur?.message}</Alerte>
           <div className="actions">

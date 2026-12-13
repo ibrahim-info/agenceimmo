@@ -9,7 +9,9 @@ import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "bien", indexes = {
@@ -67,6 +69,8 @@ public class Bien extends EntiteAuditable {
 
     private Integer etage;
 
+    private Integer nombreSallesBain;
+
     // Montants en TND (3 décimales pour les millimes)
     @Column(precision = 12, scale = 3)
     private BigDecimal prixVente;
@@ -87,6 +91,20 @@ public class Bien extends EntiteAuditable {
     @Column(name = "url", nullable = false, length = 500)
     @BatchSize(size = 50)
     private List<String> photos = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "bien_equipement", joinColumns = @JoinColumn(name = "bien_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "equipement", nullable = false, length = 30)
+    @BatchSize(size = 50)
+    private Set<Equipement> equipements = EnumSet.noneOf(Equipement.class);
+
+    // Mises en avant choisies par l'agence (sections de la page d'accueil)
+    @Column(nullable = false)
+    private boolean opportunite;
+
+    @Column(nullable = false)
+    private boolean prestige;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "proprietaire_id", nullable = false)

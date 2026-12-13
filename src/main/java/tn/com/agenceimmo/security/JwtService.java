@@ -1,6 +1,7 @@
 package tn.com.agenceimmo.security;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,12 @@ public class JwtService {
                 .build();
         JwsHeader entete = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(entete, contenu)).getTokenValue();
+    }
+
+    // Cookie de session illisible en JavaScript, et jamais envoyé depuis un autre site. Jeton vide : suppression.
+    public String cookie(String jeton, Duration duree, boolean securise) {
+        return ResponseCookie.from(JwtCookieFilter.COOKIE, jeton).httpOnly(true).secure(securise)
+                .sameSite("Strict").path("/api").maxAge(duree).build().toString();
     }
 
     /** Contenu du jeton, ou vide s'il est invalide ou expiré. */

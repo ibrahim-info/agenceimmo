@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.time.LocalDateTime;
@@ -80,7 +81,9 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
-        String message = status.is5xxServerError() ? "Erreur interne du serveur" : "Requête invalide";
+        String message = status.is5xxServerError() ? "Erreur interne du serveur"
+                : ex instanceof MaxUploadSizeExceededException ? "La photo ne doit pas dépasser 5 Mo."
+                : "Requête invalide";
         return reponse(status, message, null, request);
     }
 

@@ -19,6 +19,10 @@ public record InscriptionRequestDTO(
         @Size(max = 20, message = "20 caractères maximum")
         String telephone,
 
+        @NotBlank(message = "Le CIN est obligatoire")
+        @Pattern(regexp = "\\d{8}", message = "Le CIN doit contenir exactement 8 chiffres")
+        String cin,
+
         // Longueur vérifiée dans UtilisateurService
         String motDePasse
 ) {

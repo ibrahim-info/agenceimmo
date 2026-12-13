@@ -17,6 +17,10 @@ public record ProfilRequestDTO(
         String email,
 
         @Size(max = 20, message = "20 caractères maximum")
-        String telephone
+        String telephone,
+
+        // Clients seulement (obligatoire pour eux, vérifié dans UtilisateurService) ; ignoré pour les comptes pro
+        @Pattern(regexp = "\\d{8}", message = "Le CIN doit contenir exactement 8 chiffres")
+        String cin
 ) {
 }

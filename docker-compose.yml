@@ -15,6 +15,8 @@ services:
 
     volumes:
       - mysql_data:/var/lib/mysql
+      # Scripts SQL exécutés par ordre alphabétique, uniquement quand mysql_data est vide
+      - ./database:/docker-entrypoint-initdb.d:ro
 
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]

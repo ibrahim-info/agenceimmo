@@ -50,4 +50,19 @@ public abstract class ApiTest {
                 {"typeBien":"VILLA","titre":"Villa avec jardin","ville":"%s","superficie":200,"nombrePieces":5,
                  "proprietaireId":%d,%s}""".formatted(ville, proprietaireId, offreEtPrix);
     }
+
+    // Un montant BigDecimal s'écrit 400 ou 400.000 selon son échelle : seule la valeur compte
+    protected static org.hamcrest.Matcher<Object> vaut(double attendu) {
+        return new org.hamcrest.CustomMatcher<>("montant " + attendu) {
+            @Override
+            public boolean matches(Object valeur) {
+                return valeur instanceof Number n && n.doubleValue() == attendu;
+            }
+        };
+    }
+
+    // CIN de test (8 chiffres) propre à chaque email
+    protected static String cin(String email) {
+        return "%08d".formatted(Math.floorMod(email.hashCode(), 100_000_000));
+    }
 }

@@ -6,7 +6,7 @@ import tn.com.agenceimmo.commun.entity.EntiteAuditable;
 
 // Compte de connexion, commun aux clients, agents et administrateurs.
 @Entity
-@Table(name = "utilisateur")
+@Table(name = "utilisateur", indexes = @Index(columnList = "nom"))
 @Inheritance(strategy = InheritanceType.JOINED)
 
 @Getter

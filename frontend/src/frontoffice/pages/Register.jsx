@@ -35,6 +35,7 @@ function Register() {
       <Champ label="Nom" required maxLength="255" autoComplete="family-name" {...champ('nom')} />
       <Champ label="Email" type="email" required maxLength="255" autoComplete="username" {...champ('email')} />
       <Champ label="Téléphone" type="tel" maxLength="20" autoComplete="tel" {...champ('telephone')} />
+      <Champ label="CIN (8 chiffres)" required inputMode="numeric" pattern="\d{8}" maxLength="8" title="Exactement 8 chiffres" {...champ('cin')} />
       <Champ label="Mot de passe (8 caractères minimum)" type="password" required minLength="8" maxLength="72"
         autoComplete="new-password" {...champ('motDePasse')} />
       <Alerte>{erreur?.message}</Alerte>

@@ -5,6 +5,7 @@ import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 import tn.com.agenceimmo.bien.dto.BienFiltreDTO;
 import tn.com.agenceimmo.bien.entity.Bien;
+import tn.com.agenceimmo.bien.entity.TypeBien;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -41,6 +42,18 @@ public final class BienSpecifications {
             }
             if (filtre.pieces() != null) {
                 criteres.add(cb.equal(bien.get("nombrePieces"), filtre.pieces()));
+            }
+            if (Boolean.TRUE.equals(filtre.professionnel())) {
+                criteres.add(bien.get("typeBien").in(TypeBien.BUREAU, TypeBien.LOCAL_COMMERCIAL));
+            }
+            if (Boolean.TRUE.equals(filtre.opportunite())) {
+                criteres.add(cb.isTrue(bien.get("opportunite")));
+            }
+            if (Boolean.TRUE.equals(filtre.prestige())) {
+                criteres.add(cb.isTrue(bien.get("prestige")));
+            }
+            if (filtre.reference() != null && !filtre.reference().isBlank()) {
+                criteres.add(cb.equal(cb.upper(bien.get("reference")), filtre.reference().trim().toUpperCase()));
             }
             if (filtre.statut() != null) {
                 criteres.add(cb.equal(bien.get("statut"), filtre.statut()));

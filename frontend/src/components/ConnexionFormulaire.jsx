@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
 import Alerte from './Alerte'
+import BoutonDeconnexion from './BoutonDeconnexion'
 import Champ from './Champ'
 import { accueil, useAuth } from '../contexts/AuthContext'
 import { lireFormulaire } from '../utils/formulaire'
@@ -11,7 +12,22 @@ function ConnexionFormulaire({ espace, titre, children }) {
   const [erreur, setErreur] = useState(null)
   const [envoi, setEnvoi] = useState(false)
 
-  if (utilisateur) return <Navigate to={accueil(utilisateur.role)} replace />
+  if (utilisateur) {
+    const bonEspace = (espace === 'pro') === (utilisateur.role !== 'CLIENT')
+    if (bonEspace) return <Navigate to={accueil(utilisateur.role)} replace />
+    // Ex. : un client connecté ouvre la connexion pro ; il doit d'abord se déconnecter
+    return (
+      <div className="carte-formulaire">
+        <h1>{titre}</h1>
+        <p>
+          Vous êtes connecté(e) avec un compte {utilisateur.role === 'CLIENT' ? 'client' : 'professionnel'}
+          {' '}({utilisateur.prenom} {utilisateur.nom}). Déconnectez-vous pour vous connecter à cet espace.
+        </p>
+        <BoutonDeconnexion className="principal" />
+        {children}
+      </div>
+    )
+  }
 
   async function envoyer(e) {
     e.preventDefault()
