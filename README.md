@@ -25,6 +25,9 @@ src/main/java/tn/com/agenceimmo/
 ├── utilisateur/     comptes (Client, Agent, Administrateur) et profil
 ├── bien/            biens immobiliers et catalogue public
 ├── proprietaire/    propriétaires des biens
+├── visite/           agenda, planification et suivi des visites
+├── contrat/          contrats de vente et de location
+├── paiement/         enregistrements manuels des paiements
 ├── commun/          entité auditable, pagination, gestion des erreurs
 ├── security/        JWT, filtre d'authentification, règles d'accès
 └── configuration/   CORS, JPA
@@ -34,7 +37,7 @@ src/main/java/tn/com/agenceimmo/
 ```
 frontend/src/
 ├── frontoffice/     pages client (accueil, catalogue, détail, connexion, espace client)
-├── backoffice/      pages pro (dashboard, biens, propriétaires, utilisateurs)
+├── backoffice/      pages pro (dashboard, biens, propriétaires, clients, visites, contrats, paiements)
 ├── components/      composants partagés
 ├── contexts/        contexte d'authentification
 ├── routes/          routeur et routes protégées par connexion / rôle
@@ -53,16 +56,16 @@ frontend/src/
 | Recherche de biens et catalogue public (filtres, pagination) | ✅ Fait |
 | Gestion des propriétaires : CRUD, activation, classement | ✅ Fait |
 | Dashboard (répartition des biens) | ✅ Fait |
-| Gestion des clients (back-office) | ⏳ À venir |
-| Gestion des visites | ⏳ À venir |
-| Gestion des contrats | ⏳ À venir |
-| Gestion des paiements | ⏳ À venir |
+| Gestion des clients (back-office) | ✅ Fait |
+| Gestion des visites | ✅ Fait |
+| Gestion des contrats de vente et location | ✅ Fait |
+| Gestion manuelle des paiements | ✅ Fait |
 
 ### Rôles
 
 - **CLIENT** : consulte le catalogue et gère son profil.
-- **AGENT** : gère les biens et les propriétaires.
-- **ADMIN** : a les mêmes droits que l'agent, gère en plus les utilisateurs, et est le seul à pouvoir supprimer des biens ou des propriétaires.
+- **AGENT** : gère les biens, les propriétaires, les visites, les contrats et les paiements.
+- **ADMIN** : a les mêmes droits que l'agent, gère en plus les utilisateurs et clients, et est le seul à pouvoir supprimer des biens ou des propriétaires.
 
 ## API REST
 
@@ -75,13 +78,16 @@ URL de base : `http://localhost:8081/api`
 | `/mon-espace/profil` | CLIENT | consulter et modifier son profil |
 | `/biens` | AGENT, ADMIN | CRUD, statut, photos, répartition |
 | `/proprietaires` | AGENT, ADMIN | CRUD, biens d'un propriétaire, activation, classement |
+| `/visites` | AGENT, ADMIN | agenda, planification, clôture, annulation et suivi |
+| `/contrats` | AGENT, ADMIN | contrats de vente/location et transitions de statut |
+| `/paiements` | AGENT, ADMIN | enregistrement manuel et suivi des paiements |
 | `/utilisateurs` | ADMIN | gestion des comptes agents et administrateurs |
 
 ## Installation et lancement
 
-Le projet a été vérifié dans cette configuration le 05/12/2026 :
+Le projet a été vérifié dans cette configuration le 14/12/2026 :
 - le backend compile ;
-- les 22 tests passent ;
+- les 27 tests passent ;
 - le build du frontend réussit.
 
 ### Prérequis

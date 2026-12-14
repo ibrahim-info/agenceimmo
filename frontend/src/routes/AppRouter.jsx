@@ -1,8 +1,12 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import AdminLayout from '../backoffice/layouts/AdminLayout'
+import Clients from '../backoffice/pages/Clients'
+import Contrats from '../backoffice/pages/Contrats'
 import Dashboard from '../backoffice/pages/Dashboard'
 import LoginPro from '../backoffice/pages/Login'
+import Paiements from '../backoffice/pages/Paiements'
 import Utilisateurs from '../backoffice/pages/Utilisateurs'
+import Visites from '../backoffice/pages/Visites'
 import BienDetail from '../backoffice/pages/biens/BienDetail'
 import BienFormulaire from '../backoffice/pages/biens/BienFormulaire'
 import BiensListe from '../backoffice/pages/biens/BiensListe'
@@ -64,11 +68,11 @@ function AppRouter() {
                 <Route path=":id" element={<ProprietaireDetail />} />
                 <Route path=":id/modifier" element={<ProprietaireFormulaire key="modifier" />} />
               </Route>
-              <Route path="clients" element={<PageAVenir titre="Clients" />} />
-              <Route path="visites" element={<PageAVenir titre="Visites" />} />
-              <Route path="contrats" element={<PageAVenir titre="Contrats" />} />
-              <Route path="paiements" element={<PageAVenir titre="Paiements" />} />
+              <Route path="visites" element={<Visites />} />
+              <Route path="contrats" element={<Contrats />} />
+              <Route path="paiements" element={<Paiements />} />
               <Route element={<RoleRoute roles={['ADMIN']} />}>
+                <Route path="clients" element={<Clients />} />
                 <Route path="utilisateurs" element={<Utilisateurs />} />
               </Route>
               <Route path="*" element={<p>Page introuvable.</p>} />

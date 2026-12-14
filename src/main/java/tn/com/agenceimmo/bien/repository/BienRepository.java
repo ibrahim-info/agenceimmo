@@ -17,6 +17,8 @@ public interface BienRepository extends JpaRepository<Bien, Long>, JpaSpecificat
 
     List<Bien> findByVilleAndTypeBienAndStatut(String ville, TypeBien typeBien, StatutBien statut);
 
+    List<Bien> findAllByStatutIn(List<StatutBien> statuts);
+
     @EntityGraph(attributePaths = "proprietaire")
     Page<Bien> findByProprietaireId(Long proprietaireId, Pageable pageable);
 

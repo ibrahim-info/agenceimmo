@@ -12,7 +12,7 @@ function AdminLayout() {
           <NavLink to="/espace-pro/dashboard">Tableau de bord</NavLink>
           <NavLink to="/espace-pro/biens">Biens</NavLink>
           <NavLink to="/espace-pro/proprietaires">Propriétaires</NavLink>
-          <NavLink to="/espace-pro/clients">Clients</NavLink>
+          {utilisateur.role === 'ADMIN' && <NavLink to="/espace-pro/clients">Clients</NavLink>}
           <NavLink to="/espace-pro/visites">Visites</NavLink>
           <NavLink to="/espace-pro/contrats">Contrats</NavLink>
           <NavLink to="/espace-pro/paiements">Paiements</NavLink>

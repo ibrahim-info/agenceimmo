@@ -1,5 +1,5 @@
 // Point d'accès unique à l'API. L'URL peut être changée avec la variable VITE_API_URL.
-const URL_API = import.meta.env.VITE_API_URL ?? 'http://localhost:8081/api'
+const URL_API = import.meta.env.VITE_API_URL ?? '/api'
 
 export class ErreurApi extends Error {
   constructor(message, status, champs = {}) {

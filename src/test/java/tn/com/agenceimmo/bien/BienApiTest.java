@@ -86,7 +86,8 @@ class BienApiTest extends ApiTest {
         passerA(id, "DISPONIBLE", 200);
         bienRepository.findById(id).orElseThrow().setStatut(StatutBien.VENDU);
         passerA(id, "DISPONIBLE", 409);
-        appeler(DELETE, "/api/biens/" + id).andExpect(status().isConflict());
+        appeler(DELETE, "/api/biens/" + id).andExpect(status().isNoContent());
+        appeler(GET, "/api/biens/" + id).andExpect(jsonPath("$.statut", is("RETIRE")));
     }
 
     @Test

@@ -10,6 +10,7 @@ import tn.com.agenceimmo.bien.entity.*;
 import tn.com.agenceimmo.bien.repository.BienRepository;
 import tn.com.agenceimmo.bien.repository.BienSpecifications;
 import tn.com.agenceimmo.commun.exception.*;
+import tn.com.agenceimmo.contrat.repository.ContratRepository;
 import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import tn.com.agenceimmo.proprietaire.repository.ProprietaireRepository;
 import tn.com.agenceimmo.visite.repository.VisiteRepository;
@@ -26,6 +27,7 @@ public class BienService {
     private static final int PHOTOS_MAX = 10;
 
     private final BienRepository bienRepository;
+    private final ContratRepository contratRepository;
     private final ProprietaireRepository proprietaireRepository;
     private final VisiteRepository visiteRepository;
 
@@ -91,19 +93,17 @@ public class BienService {
     public void supprimer(Long id) {
         Bien bien = charger(id);
         if (possedeHistorique(bien)) {
-            // Déjà retiré (possible avec des visites) : rien à faire
+            // Le retrait masque le bien sans effacer son historique de visites ou de contrats.
             if (bien.getStatut() != StatutBien.RETIRE) {
-                changerStatut(bien, StatutBien.RETIRE);
+                bien.setStatut(StatutBien.RETIRE);
             }
         } else {
             bienRepository.delete(bien);
         }
     }
 
-    // TODO module Contrat : vérifier aussi l'existence d'un contrat pour ce bien.
-    // En attendant, seul le statut indique qu'un contrat existe ou est en préparation.
     private boolean possedeHistorique(Bien bien) {
-        if (visiteRepository.existsByBienId(bien.getId())) {
+        if (visiteRepository.existsByBienId(bien.getId()) || contratRepository.existsByBienId(bien.getId())) {
             return true;
         }
         return switch (bien.getStatut()) {
@@ -133,6 +133,10 @@ public class BienService {
     }
 
     private void appliquer(BienRequestDTO dto, Bien bien) {
+        if (bien.getId() != null && bien.getTypeOffre() != dto.typeOffre()
+                && contratRepository.existsByBienId(bien.getId())) {
+            throw new RegleMetierException("Le type d'offre d'un bien ayant un contrat ne peut pas être modifié.");
+        }
         boolean vente = dto.typeOffre() == TypeOffre.VENTE;
         if (vente) {
             verifierMontant("prixVente", "Le prix de vente", dto.prixVente());
