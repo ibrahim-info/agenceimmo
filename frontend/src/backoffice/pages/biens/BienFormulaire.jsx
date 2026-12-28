@@ -99,6 +99,12 @@ function Formulaire({ bien }) {
         <Champ label="Adresse" maxLength="255" large {...champ('adresse')} />
         <Champ label="Ville" required maxLength="255" {...champ('ville')} />
         <Champ label="Code postal" inputMode="numeric" pattern="\d{4}" title="4 chiffres" {...champ('codePostal')} />
+        <Champ label="Emplacement sur la carte" maxLength="2000" large placeholder="Les Berges du Lac 2, ou un lien Google Maps"
+          {...champ('emplacement')} />
+        <p className="discret champ-large">
+          Facultatif, visible par tous sur la fiche du bien. Écrivez le quartier, ou collez un lien Google Maps : la carte montre
+          alors le point exact du lien. Vide, elle montre la ville. L'adresse, elle, n'est pas publiée.
+        </p>
       </fieldset>
 
       <fieldset>

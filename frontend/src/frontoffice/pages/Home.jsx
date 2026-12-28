@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import Icone from '../../components/Icone'
 import { catalogueService } from '../../services/catalogueService'
 import { parametres } from '../../services/api'
-import { AGENCE, JOURNEE, lienEmail } from '../../utils/agence'
-import { TYPES_BIEN } from '../../utils/format'
+import { actualiteService } from '../../services/actualiteService'
+import { AGENCE } from '../../utils/agence'
+import { periode, TYPES_ACTUALITE, TYPES_BIEN } from '../../utils/format'
 import { lireFormulaire } from '../../utils/formulaire'
 import { useChargement } from '../../utils/useChargement'
 import { CarteBien } from '../components/CartesBiens'
@@ -63,7 +64,7 @@ function Home() {
         </div>
       </section>
 
-      <JourneeImmobilier />
+      <Actualites />
     </>
   )
 }
@@ -157,23 +158,33 @@ function SectionBiens({ titre, filtre, grise }) {
   )
 }
 
-function JourneeImmobilier() {
-  const [ref, visible] = useApparition()
-  const infos = [
-    { icone: 'calendrier', titre: JOURNEE.dates, texte: 'Rendez-vous de 30 minutes, gratuit et sans engagement.' },
-    { icone: 'lieu', titre: 'En face à face à Paris', texte: JOURNEE.lieu },
-    { icone: 'personne', titre: 'Un conseiller dédié', texte: JOURNEE.conseil },
-  ]
+// Actualités et événements publiés par le personnel depuis l'espace pro ; rien n'est affiché s'il n'y en a pas
+function Actualites() {
+  const { donnees } = useChargement(actualiteService.enLigne, [])
+  if (!donnees?.length) return null
   return (
-    <section className="ss-section ss-journee" id="rendez-vous" ref={ref}>
-      <div className={`ss-conteneur ss-journee-contenu ${visible ? 'ss-apparait' : 'ss-cache'}`}>
-        <h2 className="ss-surtitre">Journée de l'Immobilier — {AGENCE.nom}</h2>
-        <p className="ss-titre-principal">Rencontrons-nous à Paris</p>
-        <div className="ss-trait ss-trait-centre" />
-        <p className="ss-chapeau">
-          L'équipe {AGENCE.nom} vous accueille en face à face pour échanger avec un expert sur votre projet immobilier en
-          Tunisie.
-        </p>
+    <section className="ss-section ss-journee" id="rendez-vous">
+      {donnees.map((actualite) => <Actualite key={actualite.id} actualite={actualite} />)}
+    </section>
+  )
+}
+
+function Actualite({ actualite }) {
+  const [ref, visible] = useApparition()
+  const evenement = actualite.type === 'EVENEMENT'
+  const infos = [
+    { icone: 'calendrier', titre: 'Date', texte: actualite.dateDebut && periode(actualite.dateDebut, actualite.dateFin) },
+    { icone: 'lieu', titre: 'Lieu', texte: actualite.lieu },
+    { icone: 'horloge', titre: 'Informations pratiques', texte: actualite.infosPratiques },
+  ].filter((info) => info.texte)
+
+  return (
+    <article className={`ss-conteneur ss-journee-contenu ${visible ? 'ss-apparait' : 'ss-cache'}`} ref={ref}>
+      <p className="ss-surtitre">{TYPES_ACTUALITE[actualite.type]} — {AGENCE.nom}</p>
+      <h2 className="ss-titre-principal">{actualite.titre}</h2>
+      <div className="ss-trait ss-trait-centre" />
+      <p className="ss-chapeau ss-journee-texte">{actualite.texte}</p>
+      {infos.length > 0 && (
         <ul className="ss-journee-infos">
           {infos.map((info) => (
             <li key={info.icone}>
@@ -183,11 +194,14 @@ function JourneeImmobilier() {
             </li>
           ))}
         </ul>
-        <a className="ss-bouton ss-bouton-accent" href={lienEmail(`Journée de l'Immobilier — demande de rendez-vous`)}>
+      )}
+      {/* Sans action pour le moment : la prise de rendez-vous se fera dans la plateforme */}
+      {evenement && (
+        <button type="button" className="ss-bouton ss-bouton-accent">
           <Icone nom="calendrier" taille={20} /> Réserver mon rendez-vous
-        </a>
-      </div>
-    </section>
+        </button>
+      )}
+    </article>
   )
 }
 

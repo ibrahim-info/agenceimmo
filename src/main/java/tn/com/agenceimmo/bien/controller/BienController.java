@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.bien.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +14,7 @@ import tn.com.agenceimmo.bien.dto.*;
 import tn.com.agenceimmo.bien.service.BienService;
 import tn.com.agenceimmo.commun.dto.PageResponseDTO;
 
+@Tag(name = "03. Biens")
 @RestController
 @RequestMapping("/api/biens")
 @RequiredArgsConstructor

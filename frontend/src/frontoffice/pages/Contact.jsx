@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import Icone from '../../components/Icone'
 import { accueil, useAuth } from '../../contexts/AuthContext'
-import { AGENCE, lienEmail, lienTelephone } from '../../utils/agence'
+import { AGENCE, lienEmail } from '../../utils/agence'
 
 const CARTE = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(AGENCE.adresse)}`
 
@@ -32,12 +32,12 @@ function Contact() {
                 <span className="ss-pastille"><Icone nom="telephone" taille={20} /></span>
                 <div>
                   <strong>Téléphone</strong>
-                  {AGENCE.telephones.map((numero) => <a key={numero} href={lienTelephone(numero)}>{numero}</a>)}
+                  {AGENCE.telephones.map((numero) => <span key={numero}>{numero}</span>)}
                 </div>
               </li>
               <li>
                 <span className="ss-pastille"><Icone nom="email" taille={20} /></span>
-                <div><strong>Email</strong><a href={lienEmail()}>{AGENCE.email}</a></div>
+                <div><strong>Email</strong><span>{AGENCE.email}</span></div>
               </li>
               <li>
                 <span className="ss-pastille"><Icone nom="horloge" taille={20} /></span>

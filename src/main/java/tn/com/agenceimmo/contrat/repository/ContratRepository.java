@@ -21,6 +21,9 @@ public interface ContratRepository extends JpaRepository<Contrat, Long>, JpaSpec
     // RG-B6 : un bien ayant au moins un contrat a un historique
     boolean existsByBienId(Long bienId);
 
+    // RG-C3 : un client ayant au moins un contrat a un historique
+    boolean existsByClientId(Long clientId);
+
     long countByStatut(StatutContrat statut);
 
     // Espace client : seuls les contrats signés sont visibles

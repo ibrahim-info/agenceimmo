@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.utilisateur.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
@@ -13,6 +14,7 @@ import tn.com.agenceimmo.utilisateur.entity.RoleUtilisateur;
 import tn.com.agenceimmo.utilisateur.service.UtilisateurService;
 
 // Gestion des comptes, réservée à l'administrateur (voir SecurityConfig).
+@Tag(name = "11. Utilisateurs")
 @RestController
 @RequestMapping("/api/utilisateurs")
 @RequiredArgsConstructor

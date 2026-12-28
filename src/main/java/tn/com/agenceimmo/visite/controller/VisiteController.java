@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.visite.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -19,6 +20,7 @@ import java.util.List;
 
 // Routes de la section 10.3, plus la confirmation et le refus des demandes des clients.
 // Accès réservé au back-office (agents et administrateurs, voir SecurityConfig).
+@Tag(name = "06. Visites")
 @RestController
 @RequestMapping("/api/visites")
 @RequiredArgsConstructor

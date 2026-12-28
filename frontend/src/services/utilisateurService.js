@@ -3,6 +3,10 @@ import { api, parametres } from './api'
 export const utilisateurService = {
   rechercher: (filtres) => api.get(`/utilisateurs${parametres(filtres)}`),
   clients: (filtres) => api.get(`/clients${parametres(filtres)}`),
+  client: (id) => api.get(`/clients/${id}`),
+  creerClient: (client) => api.post('/clients', client),
+  modifierClient: (id, client) => api.put(`/clients/${id}`, client),
+  supprimerClient: (id) => api.delete(`/clients/${id}`),
   creer: (compte) => api.post('/utilisateurs', compte),
   modifier: (id, compte) => api.put(`/utilisateurs/${id}`, compte),
   activer: (id) => api.patch(`/utilisateurs/${id}/activation`),

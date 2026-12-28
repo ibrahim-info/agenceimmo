@@ -17,13 +17,6 @@ export const AGENCE = {
   regions: ['Tunis', 'Hammamet', 'Sfax', 'Sousse', 'Monastir', 'Djerba', 'Bizerte', 'Tabarka'],
 }
 
-// Section « Journée de l'Immobilier » : dates et lieu d'exemple, à remplacer
-export const JOURNEE = {
-  dates: '2, 3 et 4 octobre',
-  lieu: 'Paris (adresse communiquée à la réservation)',
-  conseil: 'Achat, vente, location ou estimation de votre bien en Tunisie.',
-}
-
 export const lienTelephone = (numero) => `tel:${numero.replace(/\s/g, '')}`
 
 export const lienWhatsapp = (message) =>

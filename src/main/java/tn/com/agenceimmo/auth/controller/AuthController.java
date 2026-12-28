@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.auth.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import java.util.Set;
 
 import static tn.com.agenceimmo.utilisateur.entity.RoleUtilisateur.*;
 
+@Tag(name = "01. Connexion")
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor

@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.utilisateur.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import tn.com.agenceimmo.utilisateur.entity.Utilisateur;
 import tn.com.agenceimmo.utilisateur.service.UtilisateurService;
 
 // Profil de l'utilisateur connecté, quel que soit son rôle : l'identifiant vient de la session, jamais de l'URL.
+@Tag(name = "12. Mon profil")
 @RestController
 @RequestMapping("/api/profil")
 @RequiredArgsConstructor

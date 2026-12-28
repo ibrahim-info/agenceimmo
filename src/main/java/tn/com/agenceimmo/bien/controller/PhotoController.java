@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.bien.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
@@ -10,6 +11,7 @@ import tn.com.agenceimmo.bien.service.StockagePhotoService;
 import java.time.Duration;
 
 // Photos des biens envoyées depuis un ordinateur. Publiques, comme le catalogue (voir SecurityConfig).
+@Tag(name = "02. Catalogue public")
 @RestController
 @RequestMapping("/api/photos")
 @RequiredArgsConstructor

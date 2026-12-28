@@ -11,6 +11,7 @@ import { urlPhoto } from '../../../services/api'
 import { bienService } from '../../../services/bienService'
 import { contratService } from '../../../services/contratService'
 import { visiteService } from '../../../services/visiteService'
+import { carteDuBien } from '../../../utils/carte'
 import { date, equipements, prix, surface, TYPES_BIEN, TYPES_OFFRE } from '../../../utils/format'
 import { lectureSeule, useAuth } from '../../../contexts/AuthContext'
 import { useChargement } from '../../../utils/useChargement'
@@ -138,6 +139,10 @@ function BienDetail() {
           <div><dt>Équipements</dt><dd>{equipements(bien.equipements)}</dd></div>
           <div><dt>Mise en avant</dt><dd>{[bien.opportunite && 'Meilleures opportunités', bien.prestige && 'Biens de prestige'].filter(Boolean).join(', ') || '-'}</dd></div>
           <div><dt>Adresse</dt><dd>{adresse}</dd></div>
+          <div>
+            <dt>Emplacement sur la carte</dt>
+            <dd>{bien.emplacement ?? 'Ville seulement'} (<a href={carteDuBien(bien).lien} target="_blank" rel="noopener noreferrer">voir la carte</a>)</dd>
+          </div>
           <div><dt>Mise en ligne</dt><dd>{date(bien.dateMiseEnLigne)}</dd></div>
           <div><dt>Propriétaire</dt><dd><Link to={`/espace-pro/proprietaires/${bien.proprietaire.id}`}>{bien.proprietaire.nomComplet}</Link></dd></div>
           <div><dt>Visites</dt><dd>{bien.visitable ? 'Possibles' : 'Impossibles'}</dd></div>

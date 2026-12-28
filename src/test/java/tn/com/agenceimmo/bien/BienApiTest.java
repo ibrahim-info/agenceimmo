@@ -189,4 +189,19 @@ class BienApiTest extends ApiTest {
 
         appeler(DELETE, "/api/biens/" + id + "/photos?url=" + url).andExpect(jsonPath("$.photos", hasSize(0)));
     }
+
+    // Le lien collé est remplacé par la position ; l'adresse exacte reste absente du catalogue
+    @Test
+    void emplacementSurLaCarte() throws Exception {
+        String offre = "\"typeOffre\":\"VENTE\",\"prixVente\":1000,\"adresse\":\"12 rue Zz\",\"emplacement\":\"%s\"";
+        long id = creer("/api/biens", bienJson(proprietaire, "Tunis",
+                offre.formatted("https://www.google.com/maps/@36.8,10.2,15z")));
+        appeler(GET, "/api/biens/" + id).andExpect(jsonPath("$.emplacement", is("36.8,10.2")));
+        appeler(GET, "/api/catalogue/" + id).andExpect(jsonPath("$.emplacement", is("36.8,10.2")))
+                .andExpect(jsonPath("$.adresse").doesNotExist());
+        appeler(PUT, "/api/biens/" + id, bienJson(proprietaire, "Tunis", offre.formatted("Lac 2")))
+                .andExpect(jsonPath("$.emplacement", is("Lac 2")));
+        appeler(PUT, "/api/biens/" + id, bienJson(proprietaire, "Tunis", offre.formatted("https://exemple.tn")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.emplacement").exists());
+    }
 }

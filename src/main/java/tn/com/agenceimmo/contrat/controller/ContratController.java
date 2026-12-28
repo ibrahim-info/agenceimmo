@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.contrat.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +15,7 @@ import tn.com.agenceimmo.contrat.service.ContratService;
 import tn.com.agenceimmo.security.UtilisateurConnecte;
 
 // Contrats de vente et de location, gérés par les agents et les administrateurs (voir SecurityConfig).
+@Tag(name = "07. Contrats")
 @RestController
 @RequestMapping("/api/contrats")
 @RequiredArgsConstructor

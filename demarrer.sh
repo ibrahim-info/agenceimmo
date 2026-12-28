@@ -2,6 +2,7 @@
 # Démarre AgenceImmo : base MySQL (Docker), backend Spring Boot et frontend Vite.
 # Les ports de l'application sont d'abord libérés : une ancienne instance encore
 # lancée est arrêtée, ce qui évite l'erreur « Adresse déjà utilisée ».
+# Au premier lancement, télécharge aussi les images et charge les données de base (scripts/preparer.mjs).
 # Ctrl+C arrête le frontend et le backend.
 set -e
 cd "$(dirname "$0")"
@@ -27,13 +28,19 @@ liberer_port() {
 liberer_port "$PORT_BACKEND"
 liberer_port "$PORT_FRONTEND"
 
+# Images absentes de git ; sans connexion Internet, l'application démarre quand même
+node scripts/preparer.mjs images || true
+
 echo "Démarrage de la base de données..."
 docker compose up -d database
 
 echo "Démarrage du backend (port $PORT_BACKEND)..."
 ./mvnw -q spring-boot:run &
 BACKEND=$!
-trap 'echo "Arrêt du backend..."; kill $BACKEND 2>/dev/null || true' EXIT
+# Attend le backend en arrière-plan, puis remplit la base si elle ne contient aucun bien
+node scripts/preparer.mjs donnees &
+DONNEES=$!
+trap 'echo "Arrêt du backend..."; kill $BACKEND $DONNEES 2>/dev/null || true' EXIT
 
 echo "Démarrage du frontend (port $PORT_FRONTEND)..."
 # --strictPort : échoue au lieu de prendre un autre port, que le CORS refuserait

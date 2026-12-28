@@ -127,3 +127,15 @@ export const objetPaiement = (paiement) =>
 
 // Premier jour de l'année en cours (AAAA-01-01)
 export const debutAnnee = () => `${new Date().getFullYear()}-01-01`
+
+export const TYPES_ACTUALITE = { EVENEMENT: 'Événement', ACTUALITE: 'Actualité' }
+
+// Dates d'un événement : « 2 octobre 2026 » ou « du 2 au 4 octobre 2026 »
+export function periode(debut, fin) {
+  const jour = (iso, options) => new Date(`${iso}T00:00`).toLocaleDateString('fr-FR', options)
+  const complet = { day: 'numeric', month: 'long', year: 'numeric' }
+  if (!fin || fin === debut) return jour(debut, complet)
+  const options = debut.slice(0, 7) === fin.slice(0, 7) ? { day: 'numeric' }
+    : debut.slice(0, 4) === fin.slice(0, 4) ? { day: 'numeric', month: 'long' } : complet
+  return `du ${jour(debut, options)} au ${jour(fin, complet)}`
+}
