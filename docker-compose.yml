@@ -4,11 +4,12 @@ services:
     container_name: agenceimmo-db
     restart: unless-stopped
 
+    # Lues dans .env. Base et utilisateur créés uniquement quand mysql_data est vide
     environment:
       MYSQL_DATABASE: agence_immobiliere
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_USER: ${DB_USERNAME}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?à définir dans le fichier .env (voir .env.example)}
+      MYSQL_USER: ${DB_USERNAME:-agence_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?à définir dans le fichier .env (voir .env.example)}
 
     ports:
       - "3307:3306"
@@ -19,10 +20,12 @@ services:
       - ./database:/docker-entrypoint-initdb.d:ro
 
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      # 127.0.0.1 et non localhost : pendant l'initialisation, MySQL ne répond que par socket
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 60s
 
 volumes:
   mysql_data:
