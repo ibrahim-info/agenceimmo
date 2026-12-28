@@ -124,7 +124,7 @@ Le projet se lance de façon classique, avec les mêmes étapes sous Linux, macO
 | Étape | Quand |
 |---|---|
 | 1. Installer les prérequis | une seule fois |
-| 2. Créer le fichier `.env` | une seule fois |
+| 2. Cloner le dépôt et créer le fichier `.env` | une seule fois |
 | 3. Installer les dépendances du frontend et télécharger les images | une seule fois |
 | 4. Lancer la base, le backend et le frontend | à chaque fois |
 | 5. Charger les données de base | une seule fois, backend démarré |
@@ -149,26 +149,33 @@ Sous macOS et Windows, **Docker Desktop doit être ouvert** avant chaque lanceme
 
 Ports à laisser libres : **3307** (MySQL), **8081** (backend) et **5173** (frontend).
 
-### 2. Créer le fichier `.env`
+### 2. Cloner le dépôt et créer le fichier `.env`
 
-Créez un fichier `.env` à la racine du projet, à côté de `pom.xml`. Il est ignoré par git et ne doit jamais être commité.
-
-```env
-# Base de données (lues par Docker Compose ET par le backend)
-DB_ROOT_PASSWORD=motdepasse_root
-DB_USERNAME=agence_user
-DB_PASSWORD=motdepasse_agence
-
-# Clé de signature des jetons de connexion : au moins 32 caractères
-JWT_SECRET=une_chaine_secrete_d_au_moins_32_caracteres
-
-# Premier administrateur, créé automatiquement au démarrage s'il n'en existe aucun
-ADMIN_EMAIL=admin@agenceimmo.tn
-ADMIN_PASSWORD=motdepasse_admin
+```bash
+git clone https://github.com/ibrahim-info/agenceimmo.git
+cd agenceimmo
 ```
 
-- **Linux, macOS** : `nano .env`
-- **Windows (PowerShell)** : `notepad .env`, puis vérifiez avec `dir` que le fichier ne s'appelle pas `.env.txt`.
+Copiez ensuite le modèle `.env.example` en `.env`, à la racine du projet :
+
+| Système | Commande |
+|---|---|
+| Linux, macOS | `cp .env.example .env` |
+| Windows (PowerShell) | `Copy-Item .env.example .env` |
+| Windows (invite de commandes) | `copy .env.example .env` |
+
+Ouvrez `.env` et **remplacez les mots de passe et `JWT_SECRET` par vos propres valeurs, avant le premier lancement de Docker**. Utilisez des lettres, des chiffres, `-` et `_` : les caractères `$`, `#`, `\`, les guillemets et les espaces ne sont pas lus de la même façon par Docker et par le backend.
+
+Le fichier `.env` est ignoré par git et ne doit jamais être commité.
+
+| Variable | Lue par | Rôle |
+|---|---|---|
+| `DB_ROOT_PASSWORD` | Docker | mot de passe `root` du MySQL Docker (obligatoire) |
+| `DB_USERNAME` | Docker et backend | utilisateur de la base, `agence_user` par défaut |
+| `DB_PASSWORD` | Docker et backend | mot de passe de cet utilisateur (obligatoire pour Docker) |
+| `DB_URL` | backend | adresse de la base, `jdbc:mysql://localhost:3307/agence_immobiliere` par défaut |
+| `JWT_SECRET` | backend | clé de signature des jetons de connexion, 32 caractères au minimum |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | backend | premier administrateur, créé au démarrage s'il n'en existe aucun |
 
 Docker Compose et le backend lisent tous les deux ce fichier : il n'y a **aucune variable à charger dans le terminal**. Le backend doit seulement être lancé depuis la racine du projet.
 
@@ -180,10 +187,35 @@ Comportement du backend selon ces variables :
   - absents, alors qu'aucun administrateur n'existe : aucun compte admin n'est créé, et un avertissement s'affiche dans les logs ;
   - si un administrateur existe déjà, ces variables sont ignorées.
 - **`DB_USERNAME` / `DB_PASSWORD`**
-  - absents : le backend utilise par défaut `agence_user` et `agence_password`.
+  - absents : le backend utilise par défaut `agence_user` et `agence_password`, les valeurs de `.env.example`.
+- **`DB_URL`**
+  - absent : le backend utilise le MySQL de Docker, sur le port 3307.
 
-> Les identifiants de la base sont fixés à sa **première** création.
-> Pour changer `DB_USERNAME` ou `DB_PASSWORD` ensuite, il faut recréer le volume avec `docker compose down -v`, ce qui **supprime toutes les données**.
+#### Ce que fait Docker au premier lancement
+
+Aucun MySQL n'est à installer, et rien n'est à créer à la main. Au premier `docker compose up -d`, le volume `mysql_data` est vide, et Docker crée automatiquement :
+
+- la base `agence_immobiliere` et ses tables (`database/01-schema.sql`) ;
+- l'utilisateur `DB_USERNAME`, avec le mot de passe `DB_PASSWORD` et tous les droits sur cette base.
+
+Aux lancements suivants, cette initialisation n'est pas rejouée : les données sont **conservées** dans le volume, même après `docker compose stop`, `docker compose down` ou un redémarrage de la machine.
+
+> Les identifiants sont donc fixés à la **première** création du volume : modifier ensuite `DB_USERNAME`, `DB_PASSWORD` ou `DB_ROOT_PASSWORD` dans `.env` ne les change pas dans MySQL.
+> Pour repartir de zéro avec d'autres identifiants, il faut supprimer le volume avec `docker compose down -v`, ce qui **supprime définitivement toutes les données**.
+
+> Le nom du volume vient du nom du dossier (`agenceimmo_mysql_data` pour `agenceimmo` ou `AgenceImmo`). Deux copies du projet dans des dossiers de même nom partagent donc la même base : elles doivent avoir les mêmes identifiants dans leur `.env`.
+
+#### Utiliser un MySQL installé sur la machine (facultatif)
+
+Dans `.env`, indiquez l'adresse de ce MySQL et un utilisateur qui y existe déjà :
+
+```env
+DB_URL=jdbc:mysql://localhost:3306/agence_immobiliere
+DB_USERNAME=votre_utilisateur
+DB_PASSWORD=votre_mot_de_passe
+```
+
+La base `agence_immobiliere` doit exister ; le backend y crée les tables manquantes. Dans ce cas, ne lancez ni `docker compose up -d`, ni `demarrer.sh`, ni `preparer.mjs donnees` : ils utilisent toujours le MySQL de Docker.
 
 ### 3. Installer les dépendances du frontend et télécharger les images
 
@@ -294,7 +326,7 @@ chmod +x demarrer.sh mvnw     # la première fois seulement, si besoin
 
 ### Réglages
 
-- **Base** : MySQL sur `localhost:3307`, base `agence_immobiliere`, données dans le volume Docker `mysql_data`.
+- **Base** : MySQL de Docker sur `localhost:3307`, base `agence_immobiliere`, données dans le volume Docker `mysql_data`. Adresse modifiable avec `DB_URL` dans `.env`.
 - **Adresse de l'API** : le frontend appelle `http://localhost:8081/api`. Pour en changer, créez `frontend/.env.local` contenant `VITE_API_URL=...`.
 - **CORS** : si le frontend n'est pas servi sur `http://localhost:5173`, autorisez son origine avec la propriété `app.cors.origines`.
 - **Identité de l'agence** (nom, adresse, téléphones, email) : `frontend/src/utils/agence.js`. Les numéros et l'email sont affichés en texte simple, non cliquable.
@@ -337,7 +369,8 @@ Résultat attendu : `Tests run: 71, Failures: 0, Errors: 0` et `BUILD SUCCESS`.
 | Symptôme | Cause probable |
 |---|---|
 | `Communications link failure` au démarrage du backend | MySQL n'est pas démarré, ou n'est pas encore `healthy` |
-| `Access denied for user` | le backend n'est pas lancé depuis la racine du projet (`.env` introuvable), ou les identifiants diffèrent de ceux utilisés à la création du volume |
+| `Access denied for user` | le backend n'est pas lancé depuis la racine du projet (`.env` introuvable), ou les identifiants diffèrent de ceux utilisés à la création du volume (voir [Ce que fait Docker au premier lancement](#ce-que-fait-docker-au-premier-lancement)) |
+| `required variable DB_PASSWORD is missing a value` (ou `DB_ROOT_PASSWORD`) | le fichier `.env` n'existe pas ou est incomplet : copier `.env.example` en `.env` |
 | `JWT_SECRET doit contenir au moins 32 caractères` | `JWT_SECRET` est trop court |
 | Impossible de se connecter à l'espace pro | aucun administrateur n'a été créé : renseigner `ADMIN_EMAIL` / `ADMIN_PASSWORD`, puis redémarrer le backend |
 | Erreur CORS dans le navigateur | le frontend n'est pas servi sur `http://localhost:5173` |
