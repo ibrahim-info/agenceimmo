@@ -33,6 +33,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // Public
                         .requestMatchers("/api/auth/**").permitAll()
+                        // Documentation Swagger ; appeler une route demande toujours les mêmes droits
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/catalogue/**", "/api/photos/*").permitAll()
                         // Tout utilisateur connecté : son propre profil
                         .requestMatchers("/api/profil/**").authenticated()
@@ -42,7 +44,7 @@ public class SecurityConfig {
                         // Direction : consultation de tout l'espace pro, comptes compris
                         .requestMatchers(HttpMethod.GET, "/api/utilisateurs/**").hasAnyRole(ADMIN, DIRECTEUR)
                         .requestMatchers("/api/utilisateurs/**").hasRole(ADMIN)
-                        .requestMatchers(HttpMethod.DELETE, "/api/biens/*", "/api/proprietaires/*").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.DELETE, "/api/biens/*", "/api/proprietaires/*", "/api/clients/*").hasRole(ADMIN)
                         // RG-L7 : correction d'un paiement
                         .requestMatchers(HttpMethod.PUT, "/api/encaissements/*").hasRole(ADMIN)
                         // Agent uniquement : un contrat est établi au nom de l'agent connecté

@@ -28,6 +28,9 @@ public interface VisiteRepository extends JpaRepository<Visite, Long>, JpaSpecif
     // RG-B6 : un bien visité (ou demandé en visite) a un historique
     boolean existsByBienId(Long bienId);
 
+    // RG-C3 : un client ayant au moins une visite (même une simple demande) a un historique
+    boolean existsByClientId(Long clientId);
+
     // Un client n'a qu'une visite en cours (demandée ou planifiée) par bien
     boolean existsByClientIdAndBienIdAndStatutIn(Long clientId, Long bienId, Collection<StatutVisite> statuts);
 

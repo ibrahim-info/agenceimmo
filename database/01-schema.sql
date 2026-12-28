@@ -111,6 +111,7 @@ CREATE TABLE IF NOT EXISTS bien (
     adresse            VARCHAR(255)  DEFAULT NULL,
     ville              VARCHAR(255)  NOT NULL,
     code_postal        VARCHAR(4)    DEFAULT NULL,
+    emplacement        VARCHAR(255)  DEFAULT NULL,       -- carte publique : quartier ou « latitude,longitude »
     superficie         DECIMAL(10,2) NOT NULL,           -- en m²
     nombre_pieces      INT           DEFAULT NULL,
     nombre_chambres    INT           DEFAULT NULL,
@@ -316,4 +317,23 @@ CREATE TABLE IF NOT EXISTS encaissement (
     CONSTRAINT FK3iatlkfbjjf4m3m5lwnjf8ox9 FOREIGN KEY (paiement_loyer_id) REFERENCES paiement_loyer (id) ON DELETE RESTRICT,
     CONSTRAINT chk_encaissement_montant CHECK (montant > 0),
     CONSTRAINT chk_encaissement_correction CHECK (date_correction IS NULL OR motif_correction IS NOT NULL)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------
+-- Actualités et événements rédigés par le personnel, affichés sur la page d'accueil
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS actualite (
+    id                BIGINT       NOT NULL AUTO_INCREMENT,
+    date_creation     DATETIME(6)  NOT NULL,
+    date_modification DATETIME(6)  NOT NULL,
+    type              ENUM('ACTUALITE','EVENEMENT') NOT NULL,
+    titre             VARCHAR(150) NOT NULL,
+    texte             TEXT         NOT NULL,
+    date_debut        DATE         DEFAULT NULL,          -- événement seulement
+    date_fin          DATE         DEFAULT NULL,          -- vide : un seul jour
+    lieu              VARCHAR(255) DEFAULT NULL,
+    infos_pratiques   VARCHAR(255) DEFAULT NULL,
+    publiee           BIT(1)       NOT NULL,              -- faux : brouillon
+    PRIMARY KEY (id),
+    CONSTRAINT chk_actualite_dates CHECK (date_fin IS NULL OR date_fin >= date_debut)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

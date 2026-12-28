@@ -15,6 +15,7 @@ const MENU = [
   { lien: '/espace-pro/visites', libelle: 'Visites', icone: 'calendrier' },
   { lien: '/espace-pro/contrats', libelle: 'Contrats', icone: 'document' },
   { lien: '/espace-pro/paiements', libelle: 'Paiements', icone: 'paiement' },
+  { lien: '/espace-pro/actualites', libelle: 'Actualités', icone: 'annonce' },
   { lien: '/espace-pro/utilisateurs', libelle: 'Utilisateurs', icone: 'groupe', direction: true },
 ]
 

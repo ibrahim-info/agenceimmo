@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.visite.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +17,7 @@ import tn.com.agenceimmo.visite.dto.VisiteResponseDTO;
 import tn.com.agenceimmo.visite.service.VisiteService;
 
 // Demandes de visite du client connecté : l'identifiant du client vient toujours de la session.
+@Tag(name = "13. Espace client")
 @RestController
 @RequestMapping("/api/mon-espace/visites")
 @RequiredArgsConstructor

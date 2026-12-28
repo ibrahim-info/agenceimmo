@@ -8,6 +8,7 @@ import { catalogueService } from '../../services/catalogueService'
 import { utilisateurService } from '../../services/utilisateurService'
 import { visiteService } from '../../services/visiteService'
 import { AGENCE, lienTelephone, lienWhatsapp } from '../../utils/agence'
+import { carteDuBien } from '../../utils/carte'
 import { champDateHeure, date, EQUIPEMENTS, nombre, prixCourt, STATUTS, TYPES_BIEN, TYPES_OFFRE } from '../../utils/format'
 import { lireFormulaire } from '../../utils/formulaire'
 import { useChargement } from '../../utils/useChargement'
@@ -44,6 +45,7 @@ function BienDetails() {
   const vente = bien.typeOffre === 'VENTE'
   const terrain = bien.typeBien === 'TERRAIN'
   const lieu = [bien.codePostal, bien.ville].filter(Boolean).join(' ')
+  const carte = carteDuBien(bien)
   const libelleSurface = terrain ? 'Surface du terrain' : 'Surface habitable'
   const essentiels = [
     { icone: 'surface', valeur: `${nombre(bien.superficie)} m²`, libelle: libelleSurface },
@@ -138,12 +140,12 @@ function BienDetails() {
           <section id="localisation" className="ss-rubrique">
             <h2>Localisation <span>du bien</span></h2>
             <p>
-              <Icone nom="lieu" /> {lieu}, Tunisie. L'adresse exacte vous est communiquée par l'agence lors de la
+              <Icone nom="lieu" /> {carte.lieu}, Tunisie. L'adresse exacte vous est communiquée par l'agence lors de la
               confirmation de votre visite.
             </p>
-            <iframe className="ss-carte-plan" title={`Plan de situation : ${bien.ville}`} loading="lazy"
+            <iframe className="ss-carte-plan" title={`Plan de situation : ${carte.lieu}`} loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(`${lieu}, Tunisie`)}&z=13&output=embed`} />
+              src={carte.plan} />
             <p className="ss-liens-lieu">
               <Link to={`/biens?ville=${encodeURIComponent(bien.ville)}`} className="ss-voir-plus">
                 Tous les biens à {bien.ville} <Icone nom="fleche" />
@@ -184,7 +186,7 @@ function ContactAgence({ bien }) {
       <p className="ss-contact-surtitre">Agence du bien</p>
       <h2>{AGENCE.nom}</h2>
       <p className="ss-contact-ligne"><Icone nom="lieu" />{AGENCE.adresse}</p>
-      <p className="ss-contact-ligne"><Icone nom="telephone" /><a href={lienTelephone(AGENCE.telephones[0])}>{AGENCE.telephones[0]}</a></p>
+      <p className="ss-contact-ligne"><Icone nom="telephone" />{AGENCE.telephones[0]}</p>
       <div className="ss-contact-boutons">
         <a className="ss-bouton ss-bouton-primaire" href={lienTelephone(AGENCE.telephones[0])}>
           <Icone nom="telephone" /> Appeler

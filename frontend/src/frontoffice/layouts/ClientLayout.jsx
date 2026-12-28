@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router'
 import BoutonDeconnexion from '../../components/BoutonDeconnexion'
 import Icone from '../../components/Icone'
 import { accueil, useAuth } from '../../contexts/AuthContext'
-import { AGENCE, lienEmail, lienTelephone } from '../../utils/agence'
+import { AGENCE } from '../../utils/agence'
 import Logo from '../components/Logo'
 import '../vitrine.css'
 
@@ -57,7 +57,7 @@ function ClientLayout() {
           <div className="ss-entete-actions">
             <div className="ss-telephones">
               {AGENCE.telephones.map((numero) => (
-                <a key={numero} href={lienTelephone(numero)}><Icone nom="telephone" taille={12} />{numero}</a>
+                <span key={numero}><Icone nom="telephone" taille={12} />{numero}</span>
               ))}
             </div>
             <Compte />
@@ -74,7 +74,7 @@ function ClientLayout() {
             </nav>
             <div className="ss-menu-mobile-contact">
               {AGENCE.telephones.map((numero) => (
-                <a key={numero} href={lienTelephone(numero)}><span><Icone nom="telephone" taille={14} /></span>{numero}</a>
+                <p key={numero}><span><Icone nom="telephone" taille={14} /></span>{numero}</p>
               ))}
               <Compte mobile />
             </div>
@@ -145,9 +145,9 @@ function PiedDePage() {
             <ul className="ss-pied-contact">
               <li><Icone nom="lieu" />{AGENCE.adresse}</li>
               {AGENCE.telephones.map((numero) => (
-                <li key={numero}><Icone nom="telephone" /><a href={lienTelephone(numero)}>{numero}</a></li>
+                <li key={numero}><Icone nom="telephone" />{numero}</li>
               ))}
-              <li><Icone nom="email" /><a href={lienEmail()}>{AGENCE.email}</a></li>
+              <li><Icone nom="email" />{AGENCE.email}</li>
               <li><Icone nom="horloge" />{AGENCE.horaires}</li>
             </ul>
           </div>
@@ -156,7 +156,6 @@ function PiedDePage() {
           <p>© {new Date().getFullYear()} {AGENCE.nom}. Tous droits réservés.</p>
           <nav aria-label="Informations légales">
             <Link to="/presentation#mentions-legales">Mentions légales</Link>
-            <Link to="/espace-pro/connexion">Accès professionnel</Link>
           </nav>
         </div>
       </div>

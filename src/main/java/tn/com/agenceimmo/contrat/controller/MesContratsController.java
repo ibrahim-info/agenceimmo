@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.contrat.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -15,6 +16,7 @@ import tn.com.agenceimmo.paiement.service.PaiementService;
 import tn.com.agenceimmo.security.UtilisateurConnecte;
 
 // Contrats du client connecté, en lecture seule : l'identifiant du client vient de la session.
+@Tag(name = "13. Espace client")
 @RestController
 @RequestMapping("/api/mon-espace/contrats")
 @RequiredArgsConstructor

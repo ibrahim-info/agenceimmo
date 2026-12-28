@@ -1,22 +1,39 @@
 import Alerte from '../../components/Alerte'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import BadgeActif from '../../components/BadgeActif'
+import Champ from '../../components/Champ'
 import Pagination from '../../components/Pagination'
+import { lectureSeule, useAuth } from '../../contexts/AuthContext'
 import { utilisateurService } from '../../services/utilisateurService'
 import { useChargement } from '../../utils/useChargement'
 import { useFiltres } from '../../utils/useFiltres'
 
-// Liste des comptes clients (utilisateurs au rôle CLIENT), en lecture seule.
+// Liste des comptes clients (utilisateurs au rôle CLIENT)
 function Clients() {
+  const message = useLocation().state?.message
+  const { utilisateur } = useAuth()
   const { filtres, cle, modifier } = useFiltres()
   const { donnees, erreur } = useChargement(() => utilisateurService.clients(filtres), [cle])
 
   return (
     <>
-      <h1>Clients</h1>
+      <div className="entete">
+        <h1>Clients</h1>
+        {!lectureSeule(utilisateur) && (
+          <div className="actions">
+            <Link className="bouton principal" to="/espace-pro/clients/nouveau">Ajouter un client</Link>
+          </div>
+        )}
+      </div>
+      <Alerte type="succes">{message}</Alerte>
+
+      <div className="filtres" role="search">
+        <Champ label="Recherche" type="search" placeholder="Nom, prénom, email ou CIN" value={filtres.q ?? ''}
+          onChange={(e) => modifier('q', e.target.value)} />
+      </div>
       <Alerte>{erreur?.message}</Alerte>
       {donnees && (donnees.content.length === 0 ? (
-        <p className="vide">Aucun client inscrit.</p>
+        <p className="vide">{filtres.q ? 'Aucun client ne correspond à cette recherche.' : 'Aucun client inscrit.'}</p>
       ) : (
         <>
           <table>
@@ -24,7 +41,7 @@ function Clients() {
             <tbody>
               {donnees.content.map((client) => (
                 <tr key={client.id}>
-                  <td>{client.prenom} {client.nom}</td>
+                  <td><Link to={`/espace-pro/clients/${client.id}`}>{client.prenom} {client.nom}</Link></td>
                   <td data-label="CIN">{client.cin ?? '—'}</td>
                   <td data-label="Email">{client.email}</td>
                   <td data-label="Téléphone">{client.telephone ?? '—'}</td>

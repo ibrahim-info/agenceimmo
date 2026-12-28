@@ -32,6 +32,7 @@ public class BienService {
     private final ContratRepository contratRepository;
     private final VisiteRepository visiteRepository;
     private final StockagePhotoService stockagePhotoService;
+    private final EmplacementCarteService emplacementCarteService;
 
     public Page<BienResponseDTO> rechercher(BienFiltreDTO filtre, Pageable pageable) {
         return bienRepository.findAll(BienSpecifications.selon(filtre), pageable).map(BienResponseDTO::de);
@@ -165,6 +166,7 @@ public class BienService {
         bien.setAdresse(dto.adresse());
         bien.setVille(dto.ville().trim());
         bien.setCodePostal(dto.codePostal());
+        bien.setEmplacement(emplacementCarteService.normaliser(dto.emplacement()));
         bien.setSuperficie(dto.superficie());
         bien.setNombrePieces(dto.nombrePieces());
         bien.setNombreChambres(dto.nombreChambres());

@@ -32,6 +32,10 @@ public record BienRequestDTO(
         @Pattern(regexp = "\\d{4}", message = "Le code postal doit contenir 4 chiffres")
         String codePostal,
 
+        // Quartier, coordonnées ou lien Google Maps : voir EmplacementCarteService
+        @Size(max = 2000, message = "2000 caractères maximum")
+        String emplacement,
+
         @NotNull(message = "La superficie est obligatoire")
         @Positive(message = "La superficie doit être strictement positive")
         @Digits(integer = 8, fraction = 2, message = "2 décimales maximum")

@@ -34,6 +34,7 @@ const TRACES = {
   groupe: <><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0M16 3.1a4 4 0 0 1 0 7.8M22 21a7 7 0 0 0-4-6.3" /></>,
   sortie: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
   tendance: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
+  annonce: <path d="M3 11v3l14 5V6L3 11zM17 9a3.5 3.5 0 0 1 0 7M7 15.5V19a2 2 0 0 0 4 0v-2" />,
   alerte: <><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></>,
 }
 

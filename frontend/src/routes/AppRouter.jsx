@@ -1,6 +1,10 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import AdminLayout from '../backoffice/layouts/AdminLayout'
+import ActualiteFormulaire from '../backoffice/pages/actualites/ActualiteFormulaire'
+import ActualitesListe from '../backoffice/pages/actualites/ActualitesListe'
 import Clients from '../backoffice/pages/Clients'
+import ClientDetail from '../backoffice/pages/clients/ClientDetail'
+import ClientFormulaire from '../backoffice/pages/clients/ClientFormulaire'
 import Dashboard from '../backoffice/pages/Dashboard'
 import LoginPro from '../backoffice/pages/Login'
 import Utilisateurs from '../backoffice/pages/Utilisateurs'
@@ -94,7 +98,14 @@ function AppRouter() {
                   <Route path=":id/modifier" element={<ProprietaireFormulaire key="modifier" />} />
                 </Route>
               </Route>
-              <Route path="clients" element={<Clients />} />
+              <Route path="clients">
+                <Route index element={<Clients />} />
+                <Route path=":id" element={<ClientDetail />} />
+                <Route element={<RoleRoute roles={['AGENT', 'ADMIN']} />}>
+                  <Route path="nouveau" element={<ClientFormulaire key="nouveau" />} />
+                  <Route path=":id/modifier" element={<ClientFormulaire key="modifier" />} />
+                </Route>
+              </Route>
               <Route path="visites">
                 <Route index element={<VisitesListe />} />
                 <Route path=":id" element={<VisiteDetail />} />
@@ -115,6 +126,13 @@ function AppRouter() {
                 <Route index element={<Paiements />} />
                 <Route path="journal" element={<JournalPaiements />} />
                 <Route path="recus/:id" element={<RecuPaiement />} />
+              </Route>
+              <Route path="actualites">
+                <Route index element={<ActualitesListe />} />
+                <Route element={<RoleRoute roles={['AGENT', 'ADMIN']} />}>
+                  <Route path="nouvelle" element={<ActualiteFormulaire key="nouvelle" />} />
+                  <Route path=":id/modifier" element={<ActualiteFormulaire key="modifier" />} />
+                </Route>
               </Route>
               <Route path="profil" element={<Profil />} />
               <Route element={<RoleRoute roles={['ADMIN', 'DIRECTEUR']} />}>

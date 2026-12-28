@@ -17,6 +17,7 @@ public record BienResponseDTO(
         String adresse,
         String ville,
         String codePostal,
+        String emplacement,
         BigDecimal superficie,
         Integer nombrePieces,
         Integer nombreChambres,
@@ -44,6 +45,7 @@ public record BienResponseDTO(
         StatutBien statut = bien.getStatut();
         return new BienResponseDTO(bien.getId(), bien.getReference(), bien.getTypeBien(), bien.getTypeOffre(),
                 bien.getTitre(), bien.getDescription(), bien.getAdresse(), bien.getVille(), bien.getCodePostal(),
+                bien.getEmplacement(),
                 bien.getSuperficie(), bien.getNombrePieces(), bien.getNombreChambres(), bien.getEtage(),
                 bien.getNombreSallesBain(), bien.getEquipements().stream().sorted().toList(), bien.isOpportunite(), bien.isPrestige(),
                 bien.getPrixVente(), bien.getLoyerMensuel(), statut, statut.transitionsManuelles(),

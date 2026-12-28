@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.paiement.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
 // Routes de la section 10.5 et paiements des ventes. Agents et administrateurs ; correction réservée à l'administrateur.
+@Tag(name = "08. Paiements")
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor

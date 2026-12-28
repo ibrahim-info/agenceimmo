@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.tableaubord.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
@@ -7,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import tn.com.agenceimmo.tableaubord.dto.TableauBordDTO;
 import tn.com.agenceimmo.tableaubord.service.TableauBordService;
 
+@Tag(name = "10. Tableau de bord")
 @RestController
 @RequestMapping("/api/tableau-de-bord")
 @RequiredArgsConstructor

@@ -1,0 +1,4999 @@
+{
+  "info": {
+    "name": "SweetSpace - API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Toutes les routes de l'API SweetSpace, dans l'ordre d'un parcours complet.\n\n1. Démarrer la base et le backend, et charger les données de base (comptes de démonstration).\n2. Ouvrir une requête et cliquer sur Send, ou lancer toute la collection avec Run.\n\nUne requête réutilise les identifiants créés par les précédentes : suivre l'ordre des dossiers. La connexion (cookie) et le jeton CSRF sont gérés automatiquement.\n\nAttention : la collection crée de vraies données, nommées « Postman ». Les contrats signés et leurs paiements restent en base."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Dates utilisées par les requêtes",
+          "const jour = (d) => d.toISOString().slice(0, 10);",
+          "const maintenant = new Date(), a = maintenant.getFullYear(), m = maintenant.getMonth(), d = maintenant.getDate();",
+          "pm.collectionVariables.set('aujourdhui', jour(new Date(Date.UTC(a, m, d))));",
+          "pm.collectionVariables.set('hier', jour(new Date(Date.UTC(a, m, d - 1))));",
+          "pm.collectionVariables.set('demain', jour(new Date(Date.UTC(a, m, d + 1))));",
+          "pm.collectionVariables.set('debutBail', jour(new Date(Date.UTC(a, m, 1))));",
+          "pm.collectionVariables.set('finBail', jour(new Date(Date.UTC(a + 1, m, 0))));",
+          "pm.collectionVariables.set('debutAnnee', a + '-01-01');",
+          "pm.collectionVariables.set('finAnnee', a + '-12-31');",
+          "",
+          "// Protection CSRF : le jeton du cookie XSRF-TOKEN doit être renvoyé dans un en-tête à chaque écriture.",
+          "// Le serveur envoie ce cookie s'il manque ; une lecture permet donc toujours de l'obtenir.",
+          "if (pm.request.method !== 'GET') {",
+          "    pm.sendRequest(pm.variables.get('baseUrl') + '/auth/moi', (erreur, reponse, echange) => {",
+          "        if (erreur) { return; }",
+          "        const recu = reponse.headers.all()",
+          "            .filter((h) => h.key.toLowerCase() === 'set-cookie')",
+          "            .map((h) => /XSRF-TOKEN=([^;]+)/.exec(h.value)).find(Boolean);",
+          "        if (recu) { pm.collectionVariables.set('jetonCsrf', recu[1]); }",
+          "        const garde = echange && echange.cookies && echange.cookies.get('XSRF-TOKEN');",
+          "        pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: garde || pm.collectionVariables.get('jetonCsrf') });",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081/api",
+      "type": "string"
+    },
+    {
+      "key": "emailAgent",
+      "value": "agent@sweetspace.test",
+      "type": "string"
+    },
+    {
+      "key": "emailDirecteur",
+      "value": "directeur@sweetspace.test",
+      "type": "string"
+    },
+    {
+      "key": "emailAdmin",
+      "value": "admin@sweetspace.test",
+      "type": "string"
+    },
+    {
+      "key": "motDePasse",
+      "value": "demo2026",
+      "type": "string"
+    },
+    {
+      "key": "motDePasseClient",
+      "value": "Postman2026",
+      "type": "string"
+    },
+    {
+      "key": "jetonCsrf",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Catalogue public (sans connexion)",
+      "description": "Routes ouvertes à tous.",
+      "item": [
+        {
+          "name": "Fermer une session restée ouverte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Biens disponibles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogue?ville=Tunis&page=0&size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogue"
+              ],
+              "query": [
+                {
+                  "key": "ville",
+                  "value": "Tunis"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Villes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogue/villes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogue",
+                "villes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualités en ligne",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogue/actualites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogue",
+                "actualites"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Photo de démonstration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200 ou 404', () => pm.expect(pm.response.code).to.be.oneOf([200,404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/photos/00000000-0000-4000-8000-000000000001.jpg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "photos",
+                "00000000-0000-4000-8000-000000000001.jpg"
+              ]
+            },
+            "description": "404 si les images ne sont pas téléchargées."
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : clients sans connexion (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : bien inexistant (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogue/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogue",
+                "999999999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Connexion",
+      "description": "La session est gardée dans un cookie. Le jeton CSRF est ajouté automatiquement.",
+      "item": [
+        {
+          "name": "Refus : mauvais mot de passe (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/pro/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "pro",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAgent}}\",\n  \"motDePasse\": \"incorrect\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Connexion agent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/pro/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "pro",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAgent}}\",\n  \"motDePasse\": \"{{motDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Utilisateur connecté",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if ([200].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idAgent', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/moi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "moi"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mon profil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/profil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profil"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Propriétaires (agent)",
+      "description": "",
+      "item": [
+        {
+          "name": "Créer un propriétaire",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Valeurs différentes à chaque exécution : l'email et le CIN sont uniques",
+                  "const n = String(Date.now()).slice(-8);",
+                  "pm.collectionVariables.set('propCin', n);",
+                  "pm.collectionVariables.set('propEmail', 'prop.' + n + '@postman.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idProprietaire', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typePersonne\": \"PHYSIQUE\",\n  \"nom\": \"Postman\",\n  \"prenom\": \"Leila\",\n  \"cin\": \"{{propCin}}\",\n  \"email\": \"{{propEmail}}\",\n  \"telephone\": \"22 123 456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : données invalides (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('Détail par champ', () => { const j = pm.response.json(); pm.expect(Object.keys(j.fieldErrors).length > 0).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typePersonne\": \"PHYSIQUE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : CIN déjà utilisé (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typePersonne\": \"PHYSIQUE\",\n  \"nom\": \"Postman\",\n  \"prenom\": \"Leila\",\n  \"cin\": \"{{propCin}}\",\n  \"email\": \"autre.{{propEmail}}\",\n  \"telephone\": \"22 123 456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : tri inconnu (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires?sort=xxx",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "xxx"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechercher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires?q=postman&actif=true&sort=nom,asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "postman"
+                },
+                {
+                  "key": "actif",
+                  "value": "true"
+                },
+                {
+                  "key": "sort",
+                  "value": "nom,asc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires/{{idProprietaire}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires",
+                "{{idProprietaire}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires/{{idProprietaire}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires",
+                "{{idProprietaire}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typePersonne\": \"PHYSIQUE\",\n  \"nom\": \"Postman\",\n  \"prenom\": \"Leila\",\n  \"cin\": \"{{propCin}}\",\n  \"email\": \"{{propEmail}}\",\n  \"telephone\": \"22 123 456\",\n  \"adresse\": \"Tunis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Désactiver",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Inactif', () => { const j = pm.response.json(); pm.expect(!j.actif).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires/{{idProprietaire}}/desactivation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires",
+                "{{idProprietaire}}",
+                "desactivation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Réactiver",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Actif', () => { const j = pm.response.json(); pm.expect(j.actif).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires/{{idProprietaire}}/activation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires",
+                "{{idProprietaire}}",
+                "activation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Classement par nombre de biens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires/classement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires",
+                "classement"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Biens (agent)",
+      "description": "",
+      "item": [
+        {
+          "name": "Créer un bien à vendre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idBienVente', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeBien\": \"APPARTEMENT\",\n  \"typeOffre\": \"VENTE\",\n  \"titre\": \"Appartement à vendre (Postman)\",\n  \"description\": \"Créé depuis Postman\",\n  \"ville\": \"Tunis\",\n  \"codePostal\": \"1053\",\n  \"emplacement\": \"Les Berges du Lac 2\",\n  \"superficie\": 95,\n  \"nombrePieces\": 3,\n  \"equipements\": [\n    \"PARKING\"\n  ],\n  \"prixVente\": 250000,\n  \"proprietaireId\": {{idProprietaire}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un bien à louer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idBienLocation', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeBien\": \"APPARTEMENT\",\n  \"typeOffre\": \"LOCATION\",\n  \"titre\": \"Appartement à louer (Postman)\",\n  \"description\": \"Créé depuis Postman\",\n  \"ville\": \"Tunis\",\n  \"codePostal\": \"1053\",\n  \"emplacement\": \"Les Berges du Lac 2\",\n  \"superficie\": 95,\n  \"nombrePieces\": 3,\n  \"equipements\": [\n    \"PARKING\"\n  ],\n  \"loyerMensuel\": 1200,\n  \"proprietaireId\": {{idProprietaire}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un bien pour les demandes de visite",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idBienVisite', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeBien\": \"APPARTEMENT\",\n  \"typeOffre\": \"LOCATION\",\n  \"titre\": \"Appartement à visiter (Postman)\",\n  \"description\": \"Créé depuis Postman\",\n  \"ville\": \"Tunis\",\n  \"codePostal\": \"1053\",\n  \"emplacement\": \"Les Berges du Lac 2\",\n  \"superficie\": 95,\n  \"nombrePieces\": 3,\n  \"equipements\": [\n    \"PARKING\"\n  ],\n  \"loyerMensuel\": 900,\n  \"proprietaireId\": {{idProprietaire}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : vente sans prix (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeBien\": \"APPARTEMENT\",\n  \"typeOffre\": \"VENTE\",\n  \"titre\": \"Appartement sans prix\",\n  \"description\": \"Créé depuis Postman\",\n  \"ville\": \"Tunis\",\n  \"codePostal\": \"1053\",\n  \"emplacement\": \"Les Berges du Lac 2\",\n  \"superficie\": 95,\n  \"nombrePieces\": 3,\n  \"equipements\": [\n    \"PARKING\"\n  ],\n  \"prixVente\": null,\n  \"proprietaireId\": {{idProprietaire}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechercher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens?ville=Tunis&offre=VENTE&statut=DISPONIBLE&prixMax=300000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens"
+              ],
+              "query": [
+                {
+                  "key": "ville",
+                  "value": "Tunis"
+                },
+                {
+                  "key": "offre",
+                  "value": "VENTE"
+                },
+                {
+                  "key": "statut",
+                  "value": "DISPONIBLE"
+                },
+                {
+                  "key": "prixMax",
+                  "value": "300000"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"typeBien\": \"APPARTEMENT\",\n  \"typeOffre\": \"VENTE\",\n  \"titre\": \"Appartement à vendre (Postman)\",\n  \"description\": \"Créé depuis Postman\",\n  \"ville\": \"Tunis\",\n  \"codePostal\": \"1053\",\n  \"emplacement\": \"Les Berges du Lac 2\",\n  \"superficie\": 95,\n  \"nombrePieces\": 3,\n  \"equipements\": [\n    \"PARKING\"\n  ],\n  \"prixVente\": 245000,\n  \"proprietaireId\": {{idProprietaire}},\n  \"prestige\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Réserver",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Réservé', () => { const j = pm.response.json(); pm.expect(j.statut === 'RESERVE').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}",
+                "statut"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"RESERVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remettre disponible",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}",
+                "statut"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"DISPONIBLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : passer à Vendu à la main (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}",
+                "statut"
+              ]
+            },
+            "description": "Seule la signature d’un contrat vend un bien.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"VENDU\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter une photo par URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}/photos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}",
+                "photos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter une photo depuis un fichier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201 ou 400', () => pm.expect(pm.response.code).to.be.oneOf([201,400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}/photos/fichier",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}",
+                "photos",
+                "fichier"
+              ]
+            },
+            "description": "Choisir une image (5 Mo maximum) dans l’onglet Body. Sans fichier : 400.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "fichier",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Retirer la photo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}/photos?url=https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}",
+                "photos"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Répartition par statut et par ville",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/repartition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "repartition"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Biens du propriétaire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Trois biens', () => { const j = pm.response.json(); pm.expect(j.totalElements === 3).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires/{{idProprietaire}}/biens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires",
+                "{{idProprietaire}}",
+                "biens"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Fiche publique : adresse masquée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Ni adresse ni propriétaire', () => { const j = pm.response.json(); pm.expect(!('adresse' in j) && !('proprietaire' in j)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogue/{{idBienVente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogue",
+                "{{idBienVente}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Clients (agent)",
+      "description": "",
+      "item": [
+        {
+          "name": "Créer un client",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Valeurs différentes à chaque exécution : l'email et le CIN sont uniques",
+                  "const n = String(Date.now()).slice(-8);",
+                  "pm.collectionVariables.set('clientCin', n);",
+                  "pm.collectionVariables.set('clientEmail', 'client.' + n + '@postman.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idClient', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Postman\",\n  \"prenom\": \"Karim\",\n  \"email\": \"{{clientEmail}}\",\n  \"telephone\": \"22 654 321\",\n  \"cin\": \"{{clientCin}}\",\n  \"motDePasse\": \"{{motDePasseClient}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : client sans CIN (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('Le CIN est signalé', () => { const j = pm.response.json(); pm.expect('cin' in j.fieldErrors).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Postman\",\n  \"prenom\": \"Karim\",\n  \"email\": \"sans.cin@postman.test\",\n  \"telephone\": \"22 654 321\",\n  \"motDePasse\": \"{{motDePasseClient}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechercher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients?q=postman",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "postman"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{idClient}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                "{{idClient}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{idClient}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                "{{idClient}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Postman\",\n  \"prenom\": \"Karim\",\n  \"email\": \"{{clientEmail}}\",\n  \"telephone\": \"22 999 888\",\n  \"cin\": \"{{clientCin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : un agent ne supprime pas un client (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{idClient}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                "{{idClient}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06. Visites (agent)",
+      "description": "",
+      "item": [
+        {
+          "name": "Planifier une visite",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Un jour au hasard dans l'année qui vient, pour ne pas tomber sur une visite existante",
+                  "pm.collectionVariables.set('jourVisite', new Date(Date.now() + (30 + Math.floor(Math.random() * 330)) * 864e5).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idVisite', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bienId\": {{idBienVente}},\n  \"clientId\": {{idClient}},\n  \"dateHeure\": \"{{jourVisite}}T10:00:00\",\n  \"dureeMinutes\": 45\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : créneau déjà pris (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bienId\": {{idBienVente}},\n  \"clientId\": {{idClient}},\n  \"dateHeure\": \"{{jourVisite}}T10:20:00\",\n  \"dureeMinutes\": 45\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechercher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites?statut=PLANIFIEE&bienId={{idBienVente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites"
+              ],
+              "query": [
+                {
+                  "key": "statut",
+                  "value": "PLANIFIEE"
+                },
+                {
+                  "key": "bienId",
+                  "value": "{{idBienVente}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/{{idVisite}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "{{idVisite}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reprogrammer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/{{idVisite}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "{{idVisite}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bienId\": {{idBienVente}},\n  \"clientId\": {{idClient}},\n  \"dateHeure\": \"{{jourVisite}}T15:00:00\",\n  \"dureeMinutes\": 45\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Commenter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/{{idVisite}}/commentaire",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "{{idVisite}}",
+                "commentaire"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commentaire\": \"Prévoir les plans.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : clôturer avant le créneau (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/{{idVisite}}/cloture",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "{{idVisite}}",
+                "cloture"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"interesse\": true,\n  \"commentaire\": \"Trop tôt\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Planning",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/planning?agentId={{idAgent}}&debut={{jourVisite}}T00:00:00&fin={{jourVisite}}T23:59:59",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "planning"
+              ],
+              "query": [
+                {
+                  "key": "agentId",
+                  "value": "{{idAgent}}"
+                },
+                {
+                  "key": "debut",
+                  "value": "{{jourVisite}}T00:00:00"
+                },
+                {
+                  "key": "fin",
+                  "value": "{{jourVisite}}T23:59:59"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agenda du jour",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/agenda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "agenda"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Historique d’un bien",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/bien/{{idBienVente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "bien",
+                "{{idBienVente}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistiques",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/statistiques?debut={{debutAnnee}}T00:00:00&fin={{finAnnee}}T23:59:59",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "statistiques"
+              ],
+              "query": [
+                {
+                  "key": "debut",
+                  "value": "{{debutAnnee}}T00:00:00"
+                },
+                {
+                  "key": "fin",
+                  "value": "{{finAnnee}}T23:59:59"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Annuler",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Annulée', () => { const j = pm.response.json(); pm.expect(j.statut === 'ANNULEE').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/{{idVisite}}/annulation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "{{idVisite}}",
+                "annulation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"Test Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Planifier une visite à supprimer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idVisiteB', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bienId\": {{idBienVente}},\n  \"clientId\": {{idClient}},\n  \"dateHeure\": \"{{jourVisite}}T16:00:00\",\n  \"dureeMinutes\": 45\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer une visite planifiée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/{{idVisiteB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "{{idVisiteB}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07. Contrats et paiements (agent)",
+      "description": "Une location et une vente, du brouillon à la fin.",
+      "item": [
+        {
+          "name": "Location : créer le brouillon",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idLocation', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"LOCATION\",\n  \"bienId\": {{idBienLocation}},\n  \"clientId\": {{idClient}},\n  \"loyerMensuel\": 1200,\n  \"caution\": 2400,\n  \"dateDebut\": \"{{debutBail}}\",\n  \"dateFin\": \"{{finBail}}\",\n  \"jourEcheance\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Location : modifier le brouillon",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idLocation}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idLocation}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"LOCATION\",\n  \"bienId\": {{idBienLocation}},\n  \"clientId\": {{idClient}},\n  \"loyerMensuel\": 1150,\n  \"caution\": 2300,\n  \"dateDebut\": \"{{debutBail}}\",\n  \"dateFin\": \"{{finBail}}\",\n  \"jourEcheance\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Location : signer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Actif', () => { const j = pm.response.json(); pm.expect(j.statut === 'ACTIF').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idLocation}}/activation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idLocation}}",
+                "activation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateSignature\": \"{{aujourdhui}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Location : échéancier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if ([200].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idEcheance', j.echeances[0].id);",
+                  "}",
+                  "pm.test('12 échéances', () => { const j = pm.response.json(); pm.expect(j.echeances.length === 12).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idLocation}}/echeances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idLocation}}",
+                "echeances"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Loyer : paiement partiel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idEncaissement', j.encaissements[0].id);",
+                  "}",
+                  "pm.test('Reste 650', () => { const j = pm.response.json(); pm.expect(j.resteAPayer === 650).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/{{idEcheance}}/encaissements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "{{idEcheance}}",
+                "encaissements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montant\": 500,\n  \"datePaiement\": \"{{aujourdhui}}\",\n  \"modePaiement\": \"VIREMENT\",\n  \"observation\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : payer plus que le reste dû",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400 ou 409', () => pm.expect(pm.response.code).to.be.oneOf([400,409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/{{idEcheance}}/encaissements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "{{idEcheance}}",
+                "encaissements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montant\": 5000,\n  \"datePaiement\": \"{{aujourdhui}}\",\n  \"modePaiement\": \"VIREMENT\",\n  \"observation\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Loyer : solder",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.test('Payé', () => { const j = pm.response.json(); pm.expect(j.statut === 'PAYE').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/{{idEcheance}}/encaissements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "{{idEcheance}}",
+                "encaissements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montant\": 650,\n  \"datePaiement\": \"{{aujourdhui}}\",\n  \"modePaiement\": \"VIREMENT\",\n  \"observation\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Loyer : détail de l’échéance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/{{idEcheance}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "{{idEcheance}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reçu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/encaissements/{{idEncaissement}}/recu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encaissements",
+                "{{idEncaissement}}",
+                "recu"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : terminer un bail en cours (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idLocation}}/terminaison",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idLocation}}",
+                "terminaison"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Location : résilier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Résilié', () => { const j = pm.response.json(); pm.expect(j.statut === 'RESILIE').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idLocation}}/resiliation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idLocation}}",
+                "resiliation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateResiliation\": \"{{aujourdhui}}\",\n  \"motif\": \"Test Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vente : créer le brouillon",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idVente', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"VENTE\",\n  \"bienId\": {{idBienVente}},\n  \"clientId\": {{idClient}},\n  \"prixConvenu\": 240000,\n  \"modePaiement\": \"ECHELONNE\",\n  \"dateTransfert\": \"{{demain}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vente : signer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idVente}}/activation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idVente}}",
+                "activation"
+              ]
+            },
+            "description": "Signée la veille : le transfert de propriété doit suivre la signature.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateSignature\": \"{{hier}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vente : le bien est vendu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Vendu', () => { const j = pm.response.json(); pm.expect(j.statut === 'VENDU').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVente}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vente : paiement partiel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.test('Reste 200 000', () => { const j = pm.response.json(); pm.expect(j.resteAPayer === 200000).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idVente}}/paiements-vente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idVente}}",
+                "paiements-vente"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montant\": 40000,\n  \"datePaiement\": \"{{aujourdhui}}\",\n  \"modePaiement\": \"VIREMENT\",\n  \"observation\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vente : situation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idVente}}/paiements-vente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idVente}}",
+                "paiements-vente"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vente : terminer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Terminé', () => { const j = pm.response.json(); pm.expect(j.statut === 'TERMINE').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idVente}}/terminaison",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idVente}}",
+                "terminaison"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateTransfert\": \"{{aujourdhui}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Brouillon à supprimer : créer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idBrouillon', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"LOCATION\",\n  \"bienId\": {{idBienVisite}},\n  \"clientId\": {{idClient}},\n  \"loyerMensuel\": 900,\n  \"caution\": 1800,\n  \"dateDebut\": \"{{debutBail}}\",\n  \"dateFin\": \"{{finBail}}\",\n  \"jourEcheance\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Brouillon : supprimer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idBrouillon}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idBrouillon}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechercher des contrats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats?type=VENTE&clientId={{idClient}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "VENTE"
+                },
+                {
+                  "key": "clientId",
+                  "value": "{{idClient}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter un contrat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats/{{idVente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats",
+                "{{idVente}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08. Suivi des paiements (agent)",
+      "description": "",
+      "item": [
+        {
+          "name": "Échéances",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements?statut=PAYE&clientId={{idClient}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements"
+              ],
+              "query": [
+                {
+                  "key": "statut",
+                  "value": "PAYE"
+                },
+                {
+                  "key": "clientId",
+                  "value": "{{idClient}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Impayés",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/impayes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "impayes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Prochaines échéances",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/prochaines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "prochaines"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistiques",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/statistiques?du={{debutAnnee}}&au={{finAnnee}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "statistiques"
+              ],
+              "query": [
+                {
+                  "key": "du",
+                  "value": "{{debutAnnee}}"
+                },
+                {
+                  "key": "au",
+                  "value": "{{finAnnee}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Journal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Trois paiements', () => { const j = pm.response.json(); pm.expect(j.totalElements === 3).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/journal?clientId={{idClient}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "journal"
+              ],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{idClient}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Export CSV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/paiements/journal/export?du={{debutAnnee}}&au={{finAnnee}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "paiements",
+                "journal",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "du",
+                  "value": "{{debutAnnee}}"
+                },
+                {
+                  "key": "au",
+                  "value": "{{finAnnee}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Tableau de bord",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tableau-de-bord?mois=12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tableau-de-bord"
+              ],
+              "query": [
+                {
+                  "key": "mois",
+                  "value": "12"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09. Actualités et événements (agent)",
+      "description": "",
+      "item": [
+        {
+          "name": "Créer un événement en brouillon",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idActualite', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actualites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actualites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"EVENEMENT\",\n  \"titre\": \"Événement Postman\",\n  \"texte\": \"Créé depuis Postman\",\n  \"dateDebut\": \"{{demain}}\",\n  \"lieu\": \"Agence SweetSpace\",\n  \"publiee\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : événement sans date (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actualites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actualites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"EVENEMENT\",\n  \"titre\": \"Sans date\",\n  \"texte\": \"Texte\",\n  \"publiee\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actualites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actualites"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actualites/{{idActualite}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actualites",
+                "{{idActualite}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actualites/{{idActualite}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actualites",
+                "{{idActualite}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"EVENEMENT\",\n  \"titre\": \"Événement Postman\",\n  \"texte\": \"Créé depuis Postman\",\n  \"dateDebut\": \"{{demain}}\",\n  \"lieu\": \"Agence SweetSpace\",\n  \"publiee\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actualites/{{idActualite}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actualites",
+                "{{idActualite}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Espace client",
+      "description": "Le client créé dans le dossier 05.",
+      "item": [
+        {
+          "name": "Connexion client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/client/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "client",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"motDePasse\": \"{{motDePasseClient}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : un client dans l’espace pro (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Demander une visite",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idDemande', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/visites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "visites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bienId\": {{idBienVisite}},\n  \"dateHeure\": \"{{jourVisite}}T11:00:00\",\n  \"message\": \"Bonjour, je souhaite visiter.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier la demande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/visites/{{idDemande}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "visites",
+                "{{idDemande}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bienId\": {{idBienVisite}},\n  \"dateHeure\": \"{{jourVisite}}T12:00:00\",\n  \"message\": \"Plutôt à midi.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mes visites",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/visites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "visites"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ma visite",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/visites/{{idDemande}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "visites",
+                "{{idDemande}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Annuler la demande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/visites/{{idDemande}}/annulation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "visites",
+                "{{idDemande}}",
+                "annulation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"Empêchement\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Demande à refuser par l’agent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idDemandeA', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/visites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "visites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bienId\": {{idBienVisite}},\n  \"dateHeure\": \"{{jourVisite}}T17:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mes contrats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/contrats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "contrats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mon contrat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/contrats/{{idLocation}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "contrats",
+                "{{idLocation}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mon échéancier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/contrats/{{idLocation}}/echeances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "contrats",
+                "{{idLocation}}",
+                "echeances"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Paiements de mon achat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/contrats/{{idVente}}/paiements-vente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "contrats",
+                "{{idVente}}",
+                "paiements-vente"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mes paiements",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/paiements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "paiements"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mon reçu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/paiements/{{idEncaissement}}/recu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "paiements",
+                "{{idEncaissement}}",
+                "recu"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier mon profil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/profil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profil"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Postman\",\n  \"prenom\": \"Karim\",\n  \"email\": \"{{clientEmail}}\",\n  \"telephone\": \"22 654 321\",\n  \"cin\": \"{{clientCin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Changer mon mot de passe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200 ou 204', () => pm.expect(pm.response.code).to.be.oneOf([200,204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/profil/mot-de-passe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profil",
+                "mot-de-passe"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motDePasseActuel\": \"{{motDePasseClient}}\",\n  \"motDePasse\": \"{{motDePasseClient}}2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Inscription d’un autre client",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Valeurs différentes à chaque exécution : l'email et le CIN sont uniques",
+                  "const n = String(Date.now()).slice(-8);",
+                  "pm.collectionVariables.set('inscritCin', n);",
+                  "pm.collectionVariables.set('inscritEmail', 'inscrit.' + n + '@postman.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idInscrit', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/client/inscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "client",
+                "inscription"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Postman\",\n  \"prenom\": \"Karim\",\n  \"email\": \"{{inscritEmail}}\",\n  \"telephone\": \"22 654 321\",\n  \"cin\": \"{{inscritCin}}\",\n  \"motDePasse\": \"{{motDePasseClient}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11. Réponse aux demandes de visite (agent)",
+      "description": "",
+      "item": [
+        {
+          "name": "Connexion agent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/pro/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "pro",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAgent}}\",\n  \"motDePasse\": \"{{motDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refuser la demande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Refusée', () => { const j = pm.response.json(); pm.expect(j.statut === 'REFUSEE').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/{{idDemandeA}}/refus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "{{idDemandeA}}",
+                "refus"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"Créneau indisponible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Connexion client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/client/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "client",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"motDePasse\": \"{{motDePasseClient}}2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Le client propose un autre créneau",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idDemandeB', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mon-espace/visites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mon-espace",
+                "visites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bienId\": {{idBienVisite}},\n  \"dateHeure\": \"{{jourVisite}}T18:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Retour agent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/pro/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "pro",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAgent}}\",\n  \"motDePasse\": \"{{motDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Confirmer la demande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Planifiée', () => { const j = pm.response.json(); pm.expect(j.statut === 'PLANIFIEE').to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visites/{{idDemandeB}}/confirmation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visites",
+                "{{idDemandeB}}",
+                "confirmation"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateHeure\": \"{{jourVisite}}T18:00:00\",\n  \"dureeMinutes\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12. Directeur (lecture seule)",
+      "description": "",
+      "item": [
+        {
+          "name": "Connexion directeur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/pro/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "pro",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailDirecteur}}\",\n  \"motDePasse\": \"{{motDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter les contrats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : créer une actualité (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actualites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actualites"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"EVENEMENT\",\n  \"titre\": \"Interdit\",\n  \"texte\": \"Créé depuis Postman\",\n  \"dateDebut\": \"{{demain}}\",\n  \"lieu\": \"Agence SweetSpace\",\n  \"publiee\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "13. Administrateur",
+      "description": "Comptes, correction d’un paiement et suppressions.",
+      "item": [
+        {
+          "name": "Connexion administrateur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/pro/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "pro",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"motDePasse\": \"{{motDePasse}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : un administrateur ne crée pas de contrat (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contrats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contrats"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"VENTE\",\n  \"bienId\": {{idBienVisite}},\n  \"clientId\": {{idClient}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Comptes agents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/utilisateurs?role=AGENT",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "utilisateurs"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "AGENT"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer un compte agent",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Valeurs différentes à chaque exécution : l'email et le CIN sont uniques",
+                  "const n = String(Date.now()).slice(-8);",
+                  "pm.collectionVariables.set('compteCin', n);",
+                  "pm.collectionVariables.set('compteEmail', 'compte.' + n + '@postman.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if ([201].includes(pm.response.code)) {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('idCompte', j.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/utilisateurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "utilisateurs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Postman\",\n  \"prenom\": \"Agent\",\n  \"email\": \"{{compteEmail}}\",\n  \"telephone\": \"22 111 222\",\n  \"role\": \"AGENT\",\n  \"dateEmbauche\": \"{{aujourdhui}}\",\n  \"motDePasse\": \"{{motDePasseClient}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter le compte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/utilisateurs/{{idCompte}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "utilisateurs",
+                "{{idCompte}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier le compte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/utilisateurs/{{idCompte}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "utilisateurs",
+                "{{idCompte}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Postman\",\n  \"prenom\": \"Agent\",\n  \"email\": \"{{compteEmail}}\",\n  \"telephone\": \"22 333 444\",\n  \"role\": \"AGENT\",\n  \"dateEmbauche\": \"{{aujourdhui}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Réinitialiser le mot de passe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200 ou 204', () => pm.expect(pm.response.code).to.be.oneOf([200,204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/utilisateurs/{{idCompte}}/reinitialisation-mot-de-passe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "utilisateurs",
+                "{{idCompte}}",
+                "reinitialisation-mot-de-passe"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Désactiver le compte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200 ou 204', () => pm.expect(pm.response.code).to.be.oneOf([200,204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/utilisateurs/{{idCompte}}/desactivation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "utilisateurs",
+                "{{idCompte}}",
+                "desactivation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Réactiver le compte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200 ou 204', () => pm.expect(pm.response.code).to.be.oneOf([200,204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/utilisateurs/{{idCompte}}/activation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "utilisateurs",
+                "{{idCompte}}",
+                "activation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Désactiver de nouveau (fin du test)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200 ou 204', () => pm.expect(pm.response.code).to.be.oneOf([200,204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/utilisateurs/{{idCompte}}/desactivation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "utilisateurs",
+                "{{idCompte}}",
+                "desactivation"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Corriger un paiement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/encaissements/{{idEncaissement}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encaissements",
+                "{{idEncaissement}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"montant\": 450,\n  \"datePaiement\": \"{{aujourdhui}}\",\n  \"modePaiement\": \"CHEQUE\",\n  \"motif\": \"Erreur de saisie (Postman)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Supprimer un client sans historique",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{idInscrit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                "{{idInscrit}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Client supprimé (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{idInscrit}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                "{{idInscrit}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Client avec historique : désactivé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients/{{idClient}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                "{{idClient}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bien visité : retiré du marché",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienVisite}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienVisite}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bien loué puis résilié : retiré du marché",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/biens/{{idBienLocation}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "biens",
+                "{{idBienLocation}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Propriétaire avec biens : désactivé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proprietaires/{{idProprietaire}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proprietaires",
+                "{{idProprietaire}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Déconnexion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refus : session fermée (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

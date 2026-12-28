@@ -1,5 +1,6 @@
 package tn.com.agenceimmo.proprietaire.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -13,6 +14,7 @@ import tn.com.agenceimmo.commun.dto.PageResponseDTO;
 import tn.com.agenceimmo.proprietaire.dto.*;
 import tn.com.agenceimmo.proprietaire.service.ProprietaireService;
 
+@Tag(name = "04. Propriétaires")
 @RestController
 @RequestMapping("/api/proprietaires")
 @RequiredArgsConstructor

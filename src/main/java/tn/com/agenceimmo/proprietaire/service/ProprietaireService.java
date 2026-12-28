@@ -2,7 +2,9 @@ package tn.com.agenceimmo.proprietaire.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.com.agenceimmo.bien.dto.BienResponseDTO;
@@ -13,8 +15,11 @@ import tn.com.agenceimmo.proprietaire.entity.Proprietaire;
 import tn.com.agenceimmo.proprietaire.entity.TypePersonne;
 import tn.com.agenceimmo.proprietaire.repository.ProprietaireRepository;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 @Service
@@ -22,11 +27,14 @@ import java.util.TreeMap;
 @Transactional(readOnly = true)
 public class ProprietaireService {
 
+    private static final Set<String> TRIS_AUTORISES = Set.of("id", "typePersonne", "nom", "prenom", "raisonSociale",
+            "email", "telephone", "actif", "dateInscription");
+
     private final ProprietaireRepository proprietaireRepository;
     private final BienRepository bienRepository;
 
     public Page<ProprietaireResponseDTO> rechercher(String texte, Boolean actif, Pageable pageable) {
-        return proprietaireRepository.rechercher(texte.trim(), actif, pageable).map(ProprietaireResponseDTO::de);
+        return proprietaireRepository.rechercher(texte.trim(), actif, avecTriVerifie(pageable)).map(ProprietaireResponseDTO::de);
     }
 
     public Page<ProprietaireClassementDTO> classement(Pageable pageable) {
@@ -72,6 +80,20 @@ public class ProprietaireService {
         } else {
             proprietaireRepository.delete(proprietaire);
         }
+    }
+
+    // La recherche est une requête JPQL : Spring Data n'y vérifie pas le tri, et Hibernate échouerait (erreur 500).
+    // Seuls la colonne et le sens sont gardés : « ignorecase » échoue sur une colonne qui n'est pas du texte.
+    private Pageable avecTriVerifie(Pageable pageable) {
+        List<Sort.Order> tri = new ArrayList<>();
+        for (Sort.Order critere : pageable.getSort()) {
+            if (!TRIS_AUTORISES.contains(critere.getProperty())) {
+                throw new DonneesInvalidesException(
+                        Map.of("sort", "Critère de tri inconnu : " + critere.getProperty()));
+            }
+            tri.add(new Sort.Order(critere.getDirection(), critere.getProperty()));
+        }
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(tri));
     }
 
     private Proprietaire charger(Long id) {

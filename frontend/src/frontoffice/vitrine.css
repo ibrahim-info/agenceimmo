@@ -64,12 +64,10 @@
 
 .ss-entete-actions { display: flex; align-items: center; gap: 0.75rem; }
 .ss-telephones { display: none; align-items: center; gap: 1rem; padding-right: 0.75rem; border-right: 1px solid var(--ss-bordure); }
-.ss-telephones a { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 11px; font-weight: 500; letter-spacing: 0.025em;
-  white-space: nowrap; text-decoration: none; color: rgb(41 51 61 / 0.6); transition: color 0.2s; }
-.ss-telephones a:hover { color: var(--ss-primaire); }
+.ss-telephones span { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 11px; font-weight: 500; letter-spacing: 0.025em;
+  white-space: nowrap; color: rgb(41 51 61 / 0.6); }
 .ss-entete-transparent .ss-telephones { border-color: rgb(255 255 255 / 0.2); }
-.ss-entete-transparent .ss-telephones a { color: rgb(255 255 255 / 0.8); }
-.ss-entete-transparent .ss-telephones a:hover { color: #fff; }
+.ss-entete-transparent .ss-telephones span { color: rgb(255 255 255 / 0.8); }
 .ss-entete-reduit .ss-telephones { display: none; }
 
 .ss-compte { display: flex; align-items: center; gap: 0.75rem; }
@@ -94,8 +92,8 @@ button.ss-bouton-compte { font: inherit; font-size: 11px; font-weight: 700; back
 .ss-menu-mobile nav a:last-child { border-bottom: 0; }
 .ss-menu-mobile nav a:hover { color: var(--ss-primaire); }
 .ss-menu-mobile-contact { margin-top: 1rem; padding: 1rem 1rem 0; border-top: 1px solid rgb(225 230 235 / 0.4); display: flex; flex-direction: column; gap: 0.75rem; }
-.ss-menu-mobile-contact > a { display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; font-weight: 500; text-decoration: none; color: var(--ss-texte-doux); }
-.ss-menu-mobile-contact > a span { display: inline-flex; padding: 0.375rem; border-radius: 99px; background: rgb(25 71 118 / 0.1); color: var(--ss-primaire); }
+.ss-menu-mobile-contact > p { margin: 0; display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; font-weight: 500; color: var(--ss-texte-doux); }
+.ss-menu-mobile-contact > p span { display: inline-flex; padding: 0.375rem; border-radius: 99px; background: rgb(25 71 118 / 0.1); color: var(--ss-primaire); }
 .ss-compte-mobile { flex-wrap: wrap; }
 .ss-compte-mobile > a:not(.ss-bouton-compte) { font-size: 0.875rem; }
 @keyframes ss-descente { from { opacity: 0; transform: translateY(-0.5rem); } }
@@ -249,17 +247,19 @@ button.ss-bouton-compte { font: inherit; font-size: 11px; font-weight: 700; back
 @media (min-width: 1024px) { .ss-cta h2 { font-size: 3rem; } }
 @media (min-width: 1280px) { .ss-cta-medaillon { display: block; } }
 
-/* ---------- Journée de l'Immobilier ---------- */
+/* ---------- Actualités et événements ---------- */
 .ss-journee { padding: 6rem 0; scroll-margin-top: 5rem; }
 .ss-journee-contenu { max-width: 56rem; text-align: center; }
+.ss-journee-contenu + .ss-journee-contenu { margin-top: 5rem; }
+.ss-journee-texte { white-space: pre-line; }
 .ss-journee .ss-titre-principal { margin-bottom: 1rem; }
 @media (min-width: 1024px) { .ss-journee .ss-titre-principal { font-size: 3rem; } }
 .ss-journee .ss-chapeau { max-width: 42rem; margin: 0 auto 3rem; }
-.ss-journee-infos { list-style: none; padding: 0; margin: 0 0 3rem; display: grid; grid-template-columns: 1fr; gap: 2rem; }
+.ss-journee-infos { list-style: none; padding: 0; margin: 0 0 3rem; display: flex; flex-direction: column; gap: 2rem; }
 .ss-journee-infos li { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
 .ss-journee-infos strong { font-weight: 600; }
 .ss-journee-infos span:last-child { color: var(--ss-texte-doux); }
-@media (min-width: 768px) { .ss-journee-infos { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 768px) { .ss-journee-infos { flex-direction: row; justify-content: center; } .ss-journee-infos li { flex: 0 1 16rem; } }
 
 /* ---------- Pied de page ---------- */
 /* « .site footer » (index.css) mettrait le pied de page en ligne, sur fond blanc */
@@ -282,7 +282,6 @@ button.ss-bouton-compte { font: inherit; font-size: 11px; font-weight: 700; back
 .ss-pied-contact { gap: 0.75rem !important; }
 .ss-pied-contact li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: rgb(255 255 255 / 0.8); }
 .ss-pied-contact svg { color: var(--ss-accent); flex-shrink: 0; margin-top: 0.15rem; }
-.ss-pied-contact a { color: rgb(255 255 255 / 0.8); }
 .ss-pied-bas { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 2rem; border-top: 1px solid rgb(255 255 255 / 0.1); }
 .ss-pied-bas p { margin: 0; font-size: 0.75rem; color: rgb(255 255 255 / 0.7); }
 .ss-pied-bas nav { display: flex; flex-wrap: wrap; gap: 1rem; }
@@ -433,7 +432,6 @@ button.ss-bouton-compte { font: inherit; font-size: 11px; font-weight: 700; back
 .ss-fiche .ss-contact-carte h2 { margin: 0 0 0.25rem; }
 .ss-contact-ligne { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0; font-size: 0.875rem; color: var(--ss-texte-doux); }
 .ss-contact-ligne svg { color: var(--ss-accent); flex-shrink: 0; margin-top: 0.15rem; }
-.ss-contact-ligne a { color: inherit; text-decoration: none; }
 .ss-contact-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
 .ss-contact-boutons .ss-bouton { padding: 0 0.75rem; height: 2.75rem; }
 .ss-bouton-primaire { background: var(--ss-primaire); color: #fff; }

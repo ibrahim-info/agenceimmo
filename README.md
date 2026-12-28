@@ -4,13 +4,14 @@ Plateforme web de gestion d'une agence immobilière, réalisée dans le cadre d'
 
 Elle comprend :
 - un **front-office** pour les clients, à l'image de l'agence **SweetSpace** : page d'accueil, présentation, contact, catalogue des biens, inscription et espace personnel ;
-- un **back-office** pour les agents et les administrateurs : gestion des biens, des propriétaires et des utilisateurs.
+- un **back-office** pour les agents et les administrateurs : gestion des biens, des propriétaires, des clients, des visites, des contrats, des paiements et des utilisateurs.
+
 
 ## Technologies
 
 | Partie | Outils |
 |---|---|
-| Backend | Java 21, Spring Boot 4, Maven, Spring Data JPA / Hibernate, Spring Security (JWT dans un cookie), Bean Validation, Lombok |
+| Backend | Java 21, Spring Boot 4, Maven, Spring Data JPA / Hibernate, Spring Security (JWT dans un cookie), Bean Validation, Lombok, springdoc (Swagger) |
 | Base de données | MySQL 8.4 (via Docker) |
 | Frontend | React 19, Vite 8, React Router |
 
@@ -22,11 +23,14 @@ Le backend est découpé par fonctionnalité, et chaque fonctionnalité suit la 
 ```
 src/main/java/tn/com/agenceimmo/
 ├── auth/            connexion, inscription, déconnexion
-├── utilisateur/     comptes (Client, Agent, Administrateur) et profil
+├── utilisateur/     comptes (Client, Agent, Administrateur, Directeur), fiches clients et profil
 ├── bien/            biens immobiliers et catalogue public
 ├── proprietaire/    propriétaires des biens
 ├── contrat/         contrats de vente et de location
+├── visite/          demandes, planning et comptes rendus des visites
+├── tableaubord/     indicateurs et graphiques du tableau de bord
 ├── paiement/        échéances de loyer, paiements (loyers et ventes), reçus, suivi
+├── actualite/       actualités et événements affichés sur la page d'accueil
 ├── commun/          entité auditable, pagination, numérotation, gestion des erreurs
 ├── security/        JWT, filtre d'authentification, règles d'accès
 └── configuration/   CORS, JPA
@@ -36,7 +40,7 @@ src/main/java/tn/com/agenceimmo/
 ```
 frontend/src/
 ├── frontoffice/     pages client (accueil, catalogue, détail, connexion, espace client, contrats)
-├── backoffice/      pages pro (dashboard, biens, propriétaires, clients, contrats, utilisateurs)
+├── backoffice/      pages pro (dashboard, biens, propriétaires, clients, contrats, actualités, utilisateurs)
 ├── components/      composants partagés
 ├── contexts/        contexte d'authentification
 ├── routes/          routeur et routes protégées par connexion / rôle
@@ -54,8 +58,10 @@ frontend/src/
 | Gestion des biens : CRUD, statut, photos (par URL ou envoyées depuis l'ordinateur), référence automatique | ✅ Fait |
 | Recherche de biens et catalogue public (filtres, pagination) | ✅ Fait |
 | Gestion des propriétaires : CRUD, activation, classement | ✅ Fait |
-| Dashboard (répartition des biens) | ✅ Fait |
-| Gestion des clients (back-office) | ⏳ À venir |
+| Tableau de bord : indicateurs, répartition des biens, annonces et visites par mois | ✅ Fait |
+| Actualités et événements : rédigés dans l'espace pro (brouillon ou publié), affichés sur la page d'accueil | ✅ Fait |
+| Documentation de l'API : Swagger et collection Postman | ✅ Fait |
+| Gestion des clients (back-office) : recherche, fiche avec visites et contrats, création, modification, suppression ou désactivation si le client a un historique | ✅ Fait |
 | Gestion des visites : demande par le client, confirmation ou refus, planification sans conflit d'horaires, clôture avec compte rendu, annulation | ✅ Fait |
 | Gestion des contrats de vente et de location : brouillon, signature, fin, résiliation, statut du bien | ✅ Fait |
 | Paiements : échéancier des loyers, retards calculés chaque nuit, paiement du prix des ventes, paiements partiels avec reçu imprimable, correction par l'administrateur, impayés, indicateurs, journal et export CSV | ✅ Fait |
@@ -63,66 +69,92 @@ frontend/src/
 ### Rôles
 
 - **CLIENT** : consulte le catalogue, demande des visites et les suit, gère son profil, consulte ses contrats signés, ses paiements et leurs reçus.
-- **AGENT** : gère les biens, les propriétaires, ses visites (et les demandes en attente), les contrats et l'enregistrement des paiements (loyers et ventes). Il tient aussi le rôle de comptable du cahier des charges.
+- **AGENT** : gère les biens, les propriétaires, les clients (sans les supprimer ni les désactiver), ses visites (et les demandes en attente), les contrats et l'enregistrement des paiements (loyers et ventes). Il tient aussi le rôle de comptable.
 - **DIRECTEUR** : consulte tout l'espace pro (biens, propriétaires, clients, visites, contrats, paiements, utilisateurs) en lecture seule.
-- **ADMIN** : a les mêmes droits que l'agent sur toutes les visites, en désignant l'agent qui les accompagne. Il gère en plus les utilisateurs, et est le seul à pouvoir supprimer des biens ou des propriétaires et à corriger un paiement. Il n'établit pas de contrat.
+- **ADMIN** : a les mêmes droits que l'agent sur toutes les visites, en désignant l'agent qui les accompagne. Il gère en plus les utilisateurs, et est le seul à pouvoir supprimer des biens, des propriétaires ou des clients et à corriger un paiement. Il n'établit pas de contrat.
 
 ## API REST
 
 URL de base : `http://localhost:8081/api`
 
+Le directeur a accès en lecture (`GET`) à toutes les routes ouvertes à AGENT ou ADMIN.
+
 | Préfixe | Accès | Description |
 |---|---|---|
 | `/auth` | public | `client/login`, `pro/login`, `client/inscription`, `moi`, `logout` |
-| `/catalogue` | public (GET) | liste filtrée des biens, villes, détail d'un bien |
+| `/catalogue` | public (GET) | liste filtrée des biens, villes, détail d'un bien, `actualites` (cinq publications en ligne au maximum) |
 | `/photos/{nom}` | public (GET) | photos envoyées depuis un ordinateur |
 | `/profil` | tout utilisateur connecté | consulter et modifier son profil, changer son mot de passe (`/profil/mot-de-passe`) |
 | `/mon-espace/visites` | CLIENT | ses visites, demande, modification d'une demande, annulation |
 | `/mon-espace/contrats` | CLIENT | ses contrats signés, détail, échéancier, paiements d'une vente |
 | `/biens` | AGENT, ADMIN | CRUD, statut, photos par URL ou par fichier (`/{id}/photos/fichier`, multipart, 5 Mo maximum), répartition |
 | `/proprietaires` | AGENT, ADMIN | CRUD, biens d'un propriétaire, activation, classement |
-| `/clients` | AGENT, ADMIN | liste des clients, recherche `q` |
+| `/clients` | AGENT, ADMIN (suppression : ADMIN) | liste et recherche `q`, fiche, création, modification ; `DELETE` supprime le client, ou le désactive s'il a une visite ou un contrat. Son historique : `/visites?clientId=` et `/contrats?clientId=` |
+| `/tableau-de-bord` | AGENT, ADMIN | indicateurs et séries mensuelles (`mois` : 1 à 36) |
 | `/visites` | AGENT, ADMIN | liste filtrable, `planning`, `agenda`, historique d'un bien (`/bien/{id}`), `statistiques`, planification, reprogrammation, `confirmation` et `refus` d'une demande, `cloture`, `annulation`, `commentaire`, suppression |
 | `/contrats` | AGENT, ADMIN | recherche, création et modification des brouillons (AGENT seulement, au nom de l'agent connecté), suppression des brouillons, `activation`, `terminaison`, `resiliation`, échéancier (`/{id}/echeances`) |
 | `/paiements` | AGENT, ADMIN | échéances filtrables, `impayes`, `prochaines`, `statistiques`, `journal` et `journal/export` (CSV), détail d'une échéance, `/{id}/encaissements` (paiement total ou partiel d'un loyer) |
 | `/contrats/{id}/paiements-vente` | AGENT, ADMIN | paiement du prix d'une vente signée : situation et enregistrement |
 | `/encaissements/{id}` | AGENT, ADMIN (correction : ADMIN) | `recu`, correction d'un paiement avec motif (`PUT`) |
 | `/mon-espace/paiements` | CLIENT | ses paiements et leurs reçus (`/{id}/recu`) |
+| `/actualites` | AGENT, ADMIN | CRUD des actualités et des événements, en brouillon ou publiés |
 | `/utilisateurs` | ADMIN | gestion des comptes agents et administrateurs, réinitialisation d'un mot de passe à `12345678` |
+
+### Swagger et Postman
+
+Les deux demandent un backend démarré (étape 4), et utilisent les comptes de démonstration (étape 5).
+
+**Swagger** : ouvrir `http://localhost:8081/swagger-ui.html`. Toutes les routes y sont listées par module, avec leurs champs.
+Pour les essayer : ouvrir « 01. Connexion », puis `POST /api/auth/pro/login`, **Try it out**, saisir l'email et le mot de passe, **Execute**.
+Les autres routes sont ensuite accessibles selon le rôle du compte.
+
+**Postman** : le fichier `postman/SweetSpace.postman_collection.json` contient 136 requêtes prêtes, qui couvrent les 96 routes, y compris les refus (400, 401, 403, 404, 409).
+
+1. Dans Postman : **Import**, puis choisir ce fichier.
+2. Lancer toute la collection avec **Run**, ou ouvrir une requête et cliquer sur **Send**. Une requête réutilise ce que les précédentes ont créé : suivre l'ordre des dossiers.
+3. L'adresse du backend, les emails et les mots de passe se changent dans l'onglet **Variables** de la collection.
+
+La connexion (cookie) et le jeton CSRF sont gérés automatiquement.
+La collection crée de **vraies données**, nommées « Postman » : les contrats signés et leurs paiements restent en base. La lancer de préférence sur une base de démonstration.
 
 ## Installation et lancement
 
-Le projet a été vérifié dans cette configuration le 13/12/2026 :
-- le backend compile ;
-- les 52 tests passent ;
-- le build du frontend réussit.
+Le projet se lance de façon classique, avec les mêmes étapes sous Linux, macOS et Windows : la base, le backend, puis le frontend. Seule la base tourne dans Docker ; le backend et le frontend tournent directement sur la machine.
 
-### Prérequis
+| Étape | Quand |
+|---|---|
+| 1. Installer les prérequis | une seule fois |
+| 2. Créer le fichier `.env` | une seule fois |
+| 3. Installer les dépendances du frontend et télécharger les images | une seule fois |
+| 4. Lancer la base, le backend et le frontend | à chaque fois |
+| 5. Charger les données de base | une seule fois, backend démarré |
+
+### 1. Installer les prérequis
 
 | Outil | Version | Vérification |
 |---|---|---|
 | Java (JDK) | 21 | `java -version` |
 | Docker + Docker Compose | Compose v2 ou plus récent | `docker compose version` |
-| Node.js | 20.19+ ou 22.12+ (exigé par Vite 8) | `node -v` |
-| npm | fourni avec Node.js | `npm -v` |
+| Node.js (avec npm) | 20.19+ ou 22.12+ (exigé par Vite 8) | `node -v` |
 
-Maven n'a pas besoin d'être installé, car le wrapper `./mvnw` est fourni.
-Sous Windows, utilisez `mvnw.cmd` à la place de `./mvnw`.
+Maven n'est pas à installer : le wrapper `mvnw` (`mvnw.cmd` sous Windows) est fourni.
 
-Le projet utilise les ports suivants, qui doivent être libres :
-
-| Port | Service |
+| Système | Installation |
 |---|---|
-| 3307 | MySQL (Docker) |
-| 8081 | Backend |
-| 5173 | Frontend |
+| **Linux** (Debian, Ubuntu) | `sudo apt install openjdk-21-jdk lsof` (selon la version, JDK 21 à prendre sur [adoptium.net](https://adoptium.net)) ; Docker Engine : [docs.docker.com/engine/install](https://docs.docker.com/engine/install/) ; Node.js : [nodejs.org](https://nodejs.org) |
+| **macOS** (Homebrew) | `brew install --cask temurin@21 docker-desktop` puis `brew install node` ; ouvrir ensuite Docker Desktop |
+| **Windows** 10 ou 11 | dans PowerShell : `winget install EclipseAdoptium.Temurin.21.JDK`, `winget install Docker.DockerDesktop`, `winget install OpenJS.NodeJS.LTS` ; ouvrir ensuite Docker Desktop, puis un **nouveau** terminal |
 
-### 1. Fichier `.env`
+Sous macOS et Windows, **Docker Desktop doit être ouvert** avant chaque lancement.
 
-Créez un fichier `.env` à la racine du projet. Il est ignoré par git et ne doit jamais être commité.
+Ports à laisser libres : **3307** (MySQL), **8081** (backend) et **5173** (frontend).
+
+### 2. Créer le fichier `.env`
+
+Créez un fichier `.env` à la racine du projet, à côté de `pom.xml`. Il est ignoré par git et ne doit jamais être commité.
 
 ```env
-# Base de données (lues par docker-compose ET par le backend)
+# Base de données (lues par Docker Compose ET par le backend)
 DB_ROOT_PASSWORD=motdepasse_root
 DB_USERNAME=agence_user
 DB_PASSWORD=motdepasse_agence
@@ -135,6 +167,11 @@ ADMIN_EMAIL=admin@agenceimmo.tn
 ADMIN_PASSWORD=motdepasse_admin
 ```
 
+- **Linux, macOS** : `nano .env`
+- **Windows (PowerShell)** : `notepad .env`, puis vérifiez avec `dir` que le fichier ne s'appelle pas `.env.txt`.
+
+Docker Compose et le backend lisent tous les deux ce fichier : il n'y a **aucune variable à charger dans le terminal**. Le backend doit seulement être lancé depuis la racine du projet.
+
 Comportement du backend selon ces variables :
 - **`JWT_SECRET`**
   - absent : une clé aléatoire est générée, et toutes les sessions sont perdues à chaque redémarrage ;
@@ -145,66 +182,69 @@ Comportement du backend selon ces variables :
 - **`DB_USERNAME` / `DB_PASSWORD`**
   - absents : le backend utilise par défaut `agence_user` et `agence_password`.
 
-### Démarrage en une commande (Linux / macOS)
-
-Une fois le `.env` créé et `npm install` lancé dans `frontend/`, le script `demarrer.sh` remplace les étapes 2 à 4 :
-
-```bash
-./demarrer.sh
-```
-
-- Il libère d'abord les ports 8081 (backend) et 5173 (frontend) en arrêtant l'ancienne instance qui les occupe encore.
-- Il démarre ensuite la base de données, le backend puis le frontend.
-- `Ctrl+C` arrête le frontend et le backend ; la base de données continue de tourner.
-
-### 2. Démarrer la base de données
-
-À la racine du projet :
-
-```bash
-docker compose up -d
-docker compose ps        # attendre l'état "healthy"
-```
-
-- Docker Compose lit automatiquement le fichier `.env`.
-- MySQL est accessible sur `localhost:3307`, base `agence_immobiliere`.
-- Les données sont conservées dans le volume `mysql_data`.
-- Hibernate crée et met à jour les tables au démarrage du backend (`ddl-auto=update`), mais il ne modifie ni la liste d'un ENUM ni une colonne obligatoire existante.
-- **Base créée avant le 13/12/2026** : appliquez donc une fois ces migrations, dans cet ordre et avant de démarrer le nouveau backend :
-  ```bash
-  docker exec -i agenceimmo-db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" agence_immobiliere' \
-      < database/migrations/2026-12-13-visites-demandes.sql
-  docker exec -i agenceimmo-db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" agence_immobiliere' \
-      < database/migrations/2026-12-13-paiements-ventes.sql
-  ```
-
 > Les identifiants de la base sont fixés à sa **première** création.
 > Pour changer `DB_USERNAME` ou `DB_PASSWORD` ensuite, il faut recréer le volume avec `docker compose down -v`, ce qui **supprime toutes les données**.
 
-### 3. Lancer le backend
+### 3. Installer les dépendances du frontend et télécharger les images
 
-Le backend ne lit pas le fichier `.env` lui-même : il faut charger les variables dans le terminal avant de le lancer.
-
-**Linux / macOS (bash, zsh)**
+Identique sur tous les systèmes, à la racine du projet :
 
 ```bash
-set -a && source .env && set +a
-./mvnw spring-boot:run
+cd frontend
+npm install
+cd ..
+node scripts/preparer.mjs images
 ```
 
-**IDE (IntelliJ, Eclipse…)**
+Les images ne sont pas dans git : le script les télécharge depuis leurs sources (Pexels et Wikimedia Commons, listées dans les fichiers `SOURCES.md`). Faites-le **avant** de lancer le frontend. Si une image du site manque quand même, relancez cette commande, puis `npm run dev`.
 
-Lancez la classe `AgenceImmoApplication`.
-Renseignez les variables du `.env` dans la configuration d'exécution (*Run Configuration → Environment variables*).
+### 4. Lancer le projet
 
-L'API est disponible sur `http://localhost:8081/api`.
-Pour vérifier qu'elle répond : `curl http://localhost:8081/api/catalogue` renvoie une page de biens, vide au départ.
+**Terminal 1, base de données** (à la racine du projet, même commande partout) :
 
-**Données de démonstration** (facultatif) : lancez une fois le backend (il crée les tables), puis :
 ```bash
-./database/demo/charger-demo.sh
+docker compose up -d
+docker compose ps        # attendre l'état « healthy »
 ```
-Le script copie 14 photos dans `uploads/photos/` et ajoute 14 biens fictifs (références `DEMO-2026-0001` à `0014`), puis l'activité de l'agence : 5 propriétaires, 5 clients, 8 visites, 5 contrats, les échéances des locations et 17 paiements avec leurs reçus. Il peut être relancé sans créer de doublons.
+
+**Terminal 1, backend**, une fois la base prête :
+
+| Système | Commande |
+|---|---|
+| Linux, macOS | `./mvnw spring-boot:run` |
+| Windows (PowerShell) | `.\mvnw.cmd spring-boot:run` |
+| Windows (invite de commandes) | `mvnw.cmd spring-boot:run` |
+
+Attendez la ligne `Started AgenceImmoApplication`. Pour vérifier, ouvrez `http://localhost:8081/api/catalogue` : la page renvoie du JSON.
+
+**Terminal 2, frontend** (même commande partout) :
+
+```bash
+cd frontend
+npm run dev
+```
+
+**Depuis un IDE** (IntelliJ IDEA, Eclipse, VS Code) : lancez la classe `AgenceImmoApplication` avec la racine du projet comme dossier de travail (*Working directory*), sinon le fichier `.env` n'est pas trouvé. L'extension ou le plugin Lombok doit être actif. La base et le frontend se lancent comme ci-dessus.
+
+### 5. Charger les données de base
+
+**Une fois le backend démarré**, dans un autre terminal, à la racine du projet (même commande partout) :
+
+```bash
+node scripts/preparer.mjs donnees
+```
+
+Rechargez ensuite la page du site. Toutes les commandes du script :
+
+| Commande | Effet |
+|---|---|
+| `node scripts/preparer.mjs images` | télécharge les images manquantes |
+| `node scripts/preparer.mjs donnees` | charge les données, seulement si la base ne contient aucun bien |
+| `node scripts/preparer.mjs donnees --forcer` | recharge les données : les biens `DEMO-` reprennent leurs valeurs d'origine |
+
+Une base qui contient déjà des biens n'est pas modifiée, sauf avec `--forcer`. Si un téléchargement échoue, relancez la commande : seules les images manquantes sont reprises.
+
+Sont ajoutés 14 biens fictifs avec leurs photos (références `DEMO-2026-0001` à `0014`), 5 propriétaires, 5 clients, 8 visites, 5 contrats, les échéances des locations et 17 paiements avec leurs reçus, et 5 publications pour l'accueil (3 événements, 2 actualités). Le chargement peut être relancé sans créer de doublons.
 
 Comptes de démonstration, tous avec le mot de passe `demo2026` :
 
@@ -215,37 +255,53 @@ Comptes de démonstration, tous avec le mot de passe `demo2026` :
 | Pro | Administrateur | `admin@sweetspace.test` |
 | Client | Clients | `amira@client.test`, `youssef@client.test`, `mariem@client.test`, `karim@client.test`, `salma@client.test` |
 
-L'identité affichée sur le site public (nom, adresse, téléphones, email, réseaux sociaux, Journée de l'Immobilier) se règle dans `frontend/src/utils/agence.js`.
-
-Les photos envoyées depuis un ordinateur sont enregistrées dans `uploads/photos/`, relatif au dossier de lancement du backend (propriété `app.photos.dossier`). Ce dossier est ignoré par git.
-
-### 4. Lancer le frontend
-
-Dans un second terminal :
-
-```bash
-cd frontend
-npm install      # la première fois seulement
-npm run dev
-```
+### Utiliser l'application
 
 | Adresse | Pour qui | Connexion |
 |---|---|---|
-| `http://localhost:5173/` | Clients | inscription libre, depuis `/inscription` |
-| `http://localhost:5173/espace-pro/connexion` | Agents et administrateurs | avec `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
+| `http://localhost:5173/` | Clients | inscription libre depuis `/inscription`, ou compte créé par un agent |
+| `http://localhost:5173/espace-pro` | Agents, administrateurs, directeur | avec `ADMIN_EMAIL` / `ADMIN_PASSWORD` la première fois |
+| `http://localhost:8081/swagger-ui.html` | Développeurs | documentation de l'API, voir [Swagger et Postman](#swagger-et-postman) |
 
-Une fois connecté, l'administrateur crée les comptes des agents depuis la page **Utilisateurs**.
+L'administrateur crée ensuite les comptes des agents depuis la page **Utilisateurs**.
 
-Par défaut, le frontend appelle `http://localhost:8081/api`.
-Pour utiliser une autre URL, créez `frontend/.env.local` contenant `VITE_API_URL=...`.
-Si le frontend est servi sur une autre origine que `http://localhost:5173`, il faut aussi l'autoriser côté backend avec la propriété `app.cors.origines`.
+**Accès à l'espace pro** : le site public n'affiche aucun lien vers la connexion du personnel. Il faut saisir l'adresse `/espace-pro` dans le navigateur, **sans être connecté avec un compte client**. Si un compte client est connecté, il reste dans son espace : déconnectez-le d'abord.
 
-Pour un build de production : `npm run build`. Le résultat se trouve dans `frontend/dist/`.
+### Raccourci facultatif sous Linux : `demarrer.sh`
+
+Ce script enchaîne les étapes 4 et 5 en une commande. Il n'est pas nécessaire. Les étapes 1 à 3 restent à faire avant. Il fonctionne aussi sous macOS et WSL 2. À la racine du projet :
+
+```bash
+chmod +x demarrer.sh mvnw     # la première fois seulement, si besoin
+./demarrer.sh
+```
+
+- Le script libère d'abord les ports 8081 et 5173 en arrêtant le programme qui les occupe (une ancienne instance, en général).
+- Il télécharge les images manquantes, puis démarre la base de données, le backend et le frontend.
+- Si la base ne contient aucun bien, il y charge les [données de base](#5-charger-les-données-de-base).
+- `Ctrl+C` arrête le frontend et le backend ; la base de données continue de tourner.
+
+**macOS** : `lsof`, utilisé par le script, est déjà installé. Si plusieurs JDK sont présents, choisissez le 21 avant de lancer le script : `export JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
+
+**Windows avec WSL 2** : dans Docker Desktop, activez *Settings → Resources → WSL Integration*. Dans le terminal Ubuntu, installez Java 21, Node.js et `lsof` comme sous Linux, puis clonez le projet dans le dossier personnel de WSL (et non sous `/mnt/c`, plus lent).
+
+`demarrer.sh` ne fonctionne ni dans PowerShell, ni dans l'invite de commandes : suivez alors les étapes ci-dessus.
 
 ### Arrêter le projet
 
 - Backend et frontend : `Ctrl+C` dans leur terminal.
-- Base de données : `docker compose stop`, ou `docker compose down` pour supprimer le conteneur. Les données sont conservées dans tous les cas.
+- Base de données : `docker compose stop`, ou `docker compose down` pour supprimer le conteneur. Les données sont conservées dans les deux cas.
+
+### Réglages
+
+- **Base** : MySQL sur `localhost:3307`, base `agence_immobiliere`, données dans le volume Docker `mysql_data`.
+- **Adresse de l'API** : le frontend appelle `http://localhost:8081/api`. Pour en changer, créez `frontend/.env.local` contenant `VITE_API_URL=...`.
+- **CORS** : si le frontend n'est pas servi sur `http://localhost:5173`, autorisez son origine avec la propriété `app.cors.origines`.
+- **Identité de l'agence** (nom, adresse, téléphones, email) : `frontend/src/utils/agence.js`. Les numéros et l'email sont affichés en texte simple, non cliquable.
+- **Actualités et événements de la page d'accueil** : menu **Actualités** de l'espace pro. Sans publication en ligne, la section n'apparaît pas ; un événement disparaît après son dernier jour. Le bouton « Réserver mon rendez-vous » n'a pas encore d'action.
+- **Carte d'un bien** : champ facultatif « Emplacement sur la carte » du formulaire du bien. Il accepte un quartier, un lien Google Maps (long, court `maps.app.goo.gl` ou code d'intégration) ou des coordonnées. Vide, la carte montre la ville. Son contenu est public. Ouvrir un lien court demande une connexion Internet au backend.
+- **Photos envoyées** : enregistrées dans `uploads/photos/` (propriété `app.photos.dossier`), dossier ignoré par git.
+- **Build de production du frontend** : `npm run build`, résultat dans `frontend/dist/`.
 
 ## Tests
 
@@ -253,33 +309,40 @@ Les tests sont des tests d'API (`@SpringBootTest` + MockMvc) :
 
 | Classe | Tests |
 |---|---|
-| `AuthApiTest` | 11 |
-| `BienApiTest` | 10 |
-| `ProprietaireApiTest` | 4 |
+| `AuthApiTest` | 12 |
+| `ClientApiTest` | 7 |
+| `BienApiTest` | 11 |
+| `EmplacementCarteServiceTest` (test unitaire, sans base) | 3 |
+| `ProprietaireApiTest` | 5 |
 | `ContratApiTest` | 11 |
 | `VisiteApiTest` | 10 |
 | `PaiementApiTest` | 5 |
+| `TableauBordApiTest` | 2 |
+| `ActualiteApiTest` | 4 |
 | `AgenceImmoApplicationTests` (chargement du contexte) | 1 |
-| **Total** | **52** |
+| **Total** | **71** |
 
 Ils utilisent la **vraie base MySQL**. Chaque test est annulé à la fin (rollback), donc aucune donnée ne reste en base.
-La base doit être démarrée et les variables d'environnement chargées :
+La base doit être démarrée et le fichier `.env` présent :
 
 ```bash
 docker compose up -d
-set -a && source .env && set +a
-./mvnw test
+./mvnw test          # Windows : .\mvnw.cmd test
 ```
 
-Résultat attendu : `Tests run: 52, Failures: 0, Errors: 0` et `BUILD SUCCESS`.
+Résultat attendu : `Tests run: 71, Failures: 0, Errors: 0` et `BUILD SUCCESS`.
 
 ## Problèmes fréquents
 
 | Symptôme | Cause probable |
 |---|---|
 | `Communications link failure` au démarrage du backend | MySQL n'est pas démarré, ou n'est pas encore `healthy` |
-| `Access denied for user` | les variables du `.env` ne sont pas chargées dans le terminal, ou elles diffèrent de celles utilisées à la création du volume |
+| `Access denied for user` | le backend n'est pas lancé depuis la racine du projet (`.env` introuvable), ou les identifiants diffèrent de ceux utilisés à la création du volume |
 | `JWT_SECRET doit contenir au moins 32 caractères` | `JWT_SECRET` est trop court |
 | Impossible de se connecter à l'espace pro | aucun administrateur n'a été créé : renseigner `ADMIN_EMAIL` / `ADMIN_PASSWORD`, puis redémarrer le backend |
 | Erreur CORS dans le navigateur | le frontend n'est pas servi sur `http://localhost:5173` |
-| `Port 8081 / 3307 already in use` | une autre application utilise déjà ce port |
+| `Port 8081 / 3307 already in use` | une autre application utilise déjà ce port. Linux, macOS : `lsof -i :8081` ; PowerShell : `Get-NetTCPConnection -LocalPort 8081` |
+| `Cannot connect to the Docker daemon` | Docker Desktop n'est pas ouvert (macOS, Windows), ou le service Docker est arrêté (Linux : `sudo systemctl start docker`) |
+| PowerShell refuse d'exécuter `npm` (« l'exécution de scripts est désactivée ») | utiliser `npm.cmd install` et `npm.cmd run dev`, ou l'invite de commandes |
+| `Permission denied` sur `./mvnw` ou `./demarrer.sh` | `chmod +x mvnw demarrer.sh` |
+| Erreur de version de Java à la compilation | `java -version` doit afficher 21 ; sinon, faire pointer `JAVA_HOME` sur le JDK 21 |

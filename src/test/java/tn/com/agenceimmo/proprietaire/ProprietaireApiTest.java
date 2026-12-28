@@ -62,4 +62,17 @@ class ProprietaireApiTest extends ApiTest {
         appeler(DELETE, URL + "/" + sansBien).andExpect(status().isNoContent());
         appeler(GET, URL + "/" + sansBien).andExpect(status().isNotFound());
     }
+
+    @Test
+    void triInconnuRefuse() throws Exception {
+        for (String tri : new String[] {"xxx", "Nom", "nom.xxx", "nom&sort=xxx"}) {
+            appeler(GET, URL + "?sort=" + tri).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.sort").exists());
+        }
+        for (String tri : new String[] {"id", "typePersonne", "nom", "prenom", "raisonSociale", "email", "telephone",
+                "actif", "dateInscription"}) {
+            appeler(GET, URL + "?sort=" + tri + ",desc").andExpect(status().isOk());
+            appeler(GET, URL + "?sort=" + tri + ",asc,ignorecase").andExpect(status().isOk());
+        }
+    }
 }

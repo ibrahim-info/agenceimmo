@@ -7,10 +7,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.com.agenceimmo.commun.exception.*;
+import tn.com.agenceimmo.contrat.repository.ContratRepository;
 import tn.com.agenceimmo.utilisateur.dto.*;
 import tn.com.agenceimmo.utilisateur.entity.*;
 import tn.com.agenceimmo.utilisateur.repository.ClientRepository;
 import tn.com.agenceimmo.utilisateur.repository.UtilisateurRepository;
+import tn.com.agenceimmo.visite.repository.VisiteRepository;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -25,6 +27,8 @@ public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final ClientRepository clientRepository;
+    private final VisiteRepository visiteRepository;
+    private final ContratRepository contratRepository;
     private final PasswordEncoder passwordEncoder;
 
     public Page<UtilisateurResponseDTO> rechercher(RoleUtilisateur role, Pageable pageable) {
@@ -60,7 +64,28 @@ public class UtilisateurService {
         return UtilisateurResponseDTO.de(utilisateur);
     }
 
-    // Les comptes clients sont créés par inscription
+    public UtilisateurResponseDTO consulterClient(Long id) {
+        return UtilisateurResponseDTO.de(chargerClient(id));
+    }
+
+    // Fiche d'un client modifiée par l'agence : seul un compte client est accepté, jamais un compte professionnel
+    @Transactional
+    public UtilisateurResponseDTO modifierClient(Long id, ProfilRequestDTO dto) {
+        return modifierProfil(chargerClient(id).getId(), dto);
+    }
+
+    // RG-C3 : un client ayant une visite ou un contrat est désactivé au lieu d'être supprimé
+    @Transactional
+    public void supprimerClient(Long id) {
+        Client client = chargerClient(id);
+        if (visiteRepository.existsByClientId(id) || contratRepository.existsByClientId(id)) {
+            client.setActif(false);
+        } else {
+            clientRepository.delete(client);
+        }
+    }
+
+    // Les comptes clients sont créés par inscription, ou par l'agence (voir ClientController)
     @Transactional
     public UtilisateurResponseDTO creerComptePro(CompteRequestDTO dto) {
         Utilisateur utilisateur = switch (dto.role()) {
@@ -126,6 +151,11 @@ public class UtilisateurService {
     private Utilisateur charger(Long id) {
         return utilisateurRepository.findById(id)
                 .orElseThrow(() -> new RessourceIntrouvableException("Utilisateur introuvable : " + id));
+    }
+
+    private Client chargerClient(Long id) {
+        return clientRepository.findById(id)
+                .orElseThrow(() -> new RessourceIntrouvableException("Client introuvable : " + id));
     }
 
     // Garantit qu'il reste toujours un administrateur actif

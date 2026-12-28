@@ -35,3 +35,35 @@ build/
 
 ### Photos des biens envoyées depuis un ordinateur ###
 uploads/
+
+### Images : téléchargées par scripts/preparer.mjs (sources dans les fichiers SOURCES.md) ###
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.part
+
+### Secrets et réglages propres à une machine ###
+.env.*
+!.env.example
+*.pem
+*.key
+
+### Journaux, sauvegardes de la base et fichiers temporaires ###
+*.log
+*.dump
+*.sql.gz
+*.bak
+*.tmp
+*~
+.DS_Store
+Thumbs.db
+teste.txt
+
+### Suivi interne et consignes de l'assistant ###
+etat.md
+CLAUDE.md
+
+### Rapport du projet (remis à part) ###
+/rapport/

@@ -59,6 +59,9 @@ public class Bien extends EntiteAuditable {
     @Column(length = 4)
     private String codePostal;
 
+    // Centre de la carte publique : quartier ou « latitude,longitude » ; vide, la carte montre la ville
+    private String emplacement;
+
     // En m²
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal superficie;
